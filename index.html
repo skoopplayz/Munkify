@@ -4,30 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Munkify</title>
-    <link rel="icon" type="image/png" href="munkify.png" />
+    <link rel="icon" type="image/png" href="/munkify.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        corePlugins: {
-          preflight: false
-        },
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Geist', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
-            }
-          }
-        }
-      };
-    </script>
-    <link rel="stylesheet" href="styles.css" />
+    <!-- Tailwind CSS v4 Browser Runtime -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="/styles.css" />
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Google Identity Services for OAuth -->
@@ -41,6 +27,7 @@
           <!-- Top Bar: Sliders Left, Munkify Logo Right -->
           <div class="brand-header">
             <button
+              type="button"
               class="sliders-btn"
               id="sidebarToggleBtn"
               title="Settings"
@@ -50,7 +37,7 @@
             </button>
             <div class="brand-logo" id="brandLogoHome" title="Back to Catalog">
               <img
-                src="munkify.png"
+                src="/munkify.png"
                 alt="Munkify"
                 onerror="this.style.display='none'; document.getElementById('fallbackLogoMark').style.display='inline-flex';"
               />
@@ -74,7 +61,7 @@
                 aria-label="Search music"
                 autocomplete="off"
               />
-              <button class="search-square-btn" id="searchClearBtn" title="Search">
+              <button type="button" class="search-square-btn" id="searchClearBtn" title="Search">
                 <i data-lucide="search" id="searchIcon"></i>
               </button>
             </div>
@@ -83,19 +70,19 @@
 
           <!-- Navigation Stack -->
           <nav class="nav-menu">
-            <button class="nav-btn active" data-view="catalog" id="navCatalog">
+            <button type="button" class="nav-btn active" data-view="catalog" id="navCatalog">
               <i data-lucide="layout-grid"></i>
               <span>Catalog</span>
             </button>
-            <button class="nav-btn" data-view="playlists" id="navPlaylists">
+            <button type="button" class="nav-btn" data-view="playlists" id="navPlaylists">
               <i data-lucide="list-music"></i>
               <span>Playlists</span>
             </button>
-            <button class="nav-btn" data-view="library" id="navLibrary">
+            <button type="button" class="nav-btn" data-view="library" id="navLibrary">
               <i data-lucide="library"></i>
               <span>Library</span>
             </button>
-            <button class="nav-btn" data-view="liked" id="navLiked">
+            <button type="button" class="nav-btn" data-view="liked" id="navLiked">
               <i data-lucide="heart"></i>
               <span>Liked</span>
             </button>
@@ -110,6 +97,7 @@
           <div class="recent-body">
             <div class="recent-list" id="recentList"></div>
             <button
+              type="button"
               class="recent-collapse-btn"
               id="collapseSidebarBtn"
               title="Collapse Sidebar"
@@ -123,7 +111,7 @@
         <!-- Bottom Pill Google OAuth Button -->
         <div class="sidebar-bottom">
           <div id="authSignedOut">
-            <button class="google-oauth-btn" id="googleSignInBtn">
+            <button type="button" class="google-oauth-btn" id="googleSignInBtn">
               <svg class="google-g-icon" viewBox="0 0 24 24" width="22" height="22">
                 <defs>
                   <linearGradient id="munkGoogleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -160,7 +148,7 @@
               <div id="userNameDisplay" class="user-name">User</div>
               <div id="userEmailDisplay" class="user-email">user@gmail.com</div>
             </div>
-            <button id="signOutBtn" class="sign-out-btn" title="Sign Out">
+            <button type="button" id="signOutBtn" class="sign-out-btn" title="Sign Out">
               <i data-lucide="log-out"></i>
             </button>
           </div>
@@ -219,7 +207,7 @@
           <div id="view-playlists" class="view-section" style="display: none;">
             <header class="welcome-header flex-between">
               <h1>Playlists</h1>
-              <button class="primary-pill-btn" id="createPlaylistBtn">
+              <button type="button" class="primary-pill-btn" id="createPlaylistBtn">
                 <i data-lucide="plus"></i>
                 <span>New Playlist</span>
               </button>
@@ -248,7 +236,7 @@
           <div id="view-settings" class="view-section" style="display: none;">
             <header class="welcome-header flex-between">
               <h1>Settings</h1>
-              <button class="primary-pill-btn" id="backFromSettingsBtn">
+              <button type="button" class="primary-pill-btn" id="backFromSettingsBtn">
                 <i data-lucide="arrow-left"></i>
                 <span>Back to Catalog</span>
               </button>
@@ -315,14 +303,14 @@
                     <div class="setting-title">Clear Recently Played</div>
                     <div class="setting-desc">Remove your recent listening history from the sidebar.</div>
                   </div>
-                  <button class="secondary-outline-btn" id="settingsClearRecentBtn">Clear Recent</button>
+                  <button type="button" class="secondary-outline-btn" id="settingsClearRecentBtn">Clear Recent</button>
                 </div>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Reset All Local Data</div>
                     <div class="setting-desc">Clears saved profile, liked songs, library, and playlists.</div>
                   </div>
-                  <button class="danger-outline-btn" id="settingsResetAllBtn">Reset All</button>
+                  <button type="button" class="danger-outline-btn" id="settingsResetAllBtn">Reset All</button>
                 </div>
               </div>
             </div>
@@ -335,7 +323,7 @@
           <div class="player-left">
             <div class="player-art">
               <i data-lucide="music" id="musicIcon"></i>
-              <img src="" alt="Cover" id="albumCover" crossorigin="anonymous" style="display: none;" />
+              <img src="" alt="Cover" id="albumCover" style="display: none;" />
             </div>
             <div class="player-meta">
               <div class="player-title-row">
@@ -350,13 +338,13 @@
           <!-- Center: Transport + Scrub Bar + Time -->
           <div class="player-center">
             <div class="transport-row">
-              <button class="transport-btn" id="prevBtn" title="Previous / Rewind 10s">
+              <button type="button" class="transport-btn" id="prevBtn" title="Previous / Rewind 10s">
                 <i data-lucide="skip-back"></i>
               </button>
-              <button class="play-circle-btn" id="playPauseBtn" title="Play / Pause">
+              <button type="button" class="play-circle-btn" id="playPauseBtn" title="Play / Pause">
                 <i data-lucide="play"></i>
               </button>
-              <button class="transport-btn" id="nextBtn" title="Next / Forward 10s">
+              <button type="button" class="transport-btn" id="nextBtn" title="Next / Forward 10s">
                 <i data-lucide="skip-forward"></i>
               </button>
             </div>
@@ -371,16 +359,16 @@
           <!-- Right: Volume Row + Loop & Library Square Buttons -->
           <div class="player-right">
             <div class="volume-control">
-              <button class="volume-icon-btn" id="volumeBtn" title="Mute / Unmute">
+              <button type="button" class="volume-icon-btn" id="volumeBtn" title="Mute / Unmute">
                 <i data-lucide="volume-2"></i>
               </button>
               <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" />
             </div>
             <div class="utility-icons">
-              <button class="player-action-btn" id="loopToggle" title="Toggle Repeat">
+              <button type="button" class="player-action-btn" id="loopToggle" title="Toggle Repeat">
                 <i data-lucide="repeat-2"></i>
               </button>
-              <button class="player-action-btn" id="queueBtn" title="View Library">
+              <button type="button" class="player-action-btn" id="queueBtn" title="View Library">
                 <i data-lucide="library"></i>
               </button>
             </div>
@@ -394,7 +382,7 @@
       <div class="modal-card">
         <div class="modal-top">
           <h3>Sign in to Munkify</h3>
-          <button class="sliders-btn" id="closeOauthModal"><i data-lucide="x"></i></button>
+          <button type="button" class="sliders-btn" id="closeOauthModal"><i data-lucide="x"></i></button>
         </div>
         <p class="modal-desc">
           Connect your Google Account to personalize your greeting, sync liked songs, and save playlists.
@@ -413,8 +401,8 @@
     <div id="ytPlayerWrap" aria-hidden="true">
       <div id="ytPlayer"></div>
     </div>
-    <audio id="fallbackAudio" crossorigin="anonymous" preload="auto"></audio>
+    <audio id="fallbackAudio" preload="auto"></audio>
 
-    <script src="app.js"></script>
+    <script src="/app.js"></script>
   </body>
 </html>

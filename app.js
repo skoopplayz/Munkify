@@ -827,7 +827,7 @@ async function playSong(trackInput, legacyArtist, legacyArtwork, legacyAlbum = '
           collectionName: legacyAlbum
         };
 
-  const cleanArt = track.artworkUrl100 || 'munkify.png';
+  const cleanArt = track.artworkUrl100 || '/munkify.png';
   const hiResArt = cleanArt.includes('100x100')
     ? cleanArt.replace('100x100', '400x400')
     : cleanArt;
@@ -1000,7 +1000,7 @@ async function searchSongs(query, { showDropdown = true, updateView = false } = 
         trackName: item.trackName,
         artistName: item.artistName,
         collectionName: item.collectionName || 'Single',
-        artworkUrl100: item.artworkUrl100 || 'munkify.png',
+        artworkUrl100: item.artworkUrl100 || '/munkify.png',
         previewUrl: item.previewUrl || ''
       }));
 
@@ -1031,7 +1031,7 @@ function displaySearchDropdown(results) {
     const el = document.createElement('div');
     el.className = 'dropdown-item';
     el.innerHTML = `
-      <img src="${item.artworkUrl100}" alt="${item.trackName}" crossorigin="anonymous" />
+      <img src="${item.artworkUrl100}" alt="${item.trackName}" />
       <div class="dropdown-meta">
         <div class="dropdown-title">${item.trackName}</div>
         <div class="dropdown-artist">${item.artistName}</div>
@@ -1079,7 +1079,7 @@ async function fetchTrendingFeed() {
         trackName: entry['im:name']?.label || 'Untitled',
         artistName: entry['im:artist']?.label || 'Unknown Artist',
         collectionName: entry['im:collection']?.['im:name']?.label || 'Single',
-        artworkUrl100: entry['im:image']?.[2]?.label || 'munkify.png',
+        artworkUrl100: entry['im:image']?.[2]?.label || '/munkify.png',
         previewUrl: audioLink?.attributes?.href || ''
       };
     });
@@ -1157,8 +1157,8 @@ function renderSquareCardGrid(container, items) {
     card.className = 'media-card';
     card.innerHTML = `
       <div class="cover-box">
-        <img src="${item.artworkUrl100}" alt="${item.trackName}" crossorigin="anonymous" />
-        <button class="card-like-badge ${liked ? 'liked' : ''}" title="Like Track">
+        <img src="${item.artworkUrl100}" alt="${item.trackName}" />
+        <button type="button" class="card-like-badge ${liked ? 'liked' : ''}" title="Like Track">
           <i data-lucide="heart"></i>
         </button>
       </div>
@@ -1188,7 +1188,7 @@ function renderArtistCircleGrid(container, artists) {
     card.className = 'media-card';
     card.innerHTML = `
       <div class="artist-circle-wrap">
-        <img src="${artist.artwork}" alt="${artist.name}" crossorigin="anonymous" />
+        <img src="${artist.artwork}" alt="${artist.name}" />
       </div>
       <div class="card-title">${artist.name}</div>
       <div class="card-subtitle">${artist.subtitle}</div>
@@ -1223,7 +1223,7 @@ function renderRecentlyPlayed() {
     const row = document.createElement('div');
     row.className = 'recent-item';
     row.innerHTML = `
-      <img class="recent-thumb" src="${item.artworkUrl100}" alt="${item.trackName}" crossorigin="anonymous" />
+      <img class="recent-thumb" src="${item.artworkUrl100}" alt="${item.trackName}" />
       <div class="recent-info">
         <div class="recent-title">${item.trackName} - ${item.artistName}</div>
         <div class="recent-sub">${item.collectionName || ''}</div>
@@ -1249,16 +1249,16 @@ function renderTrackRows(container, tracks) {
     row.className = 'track-row-item';
     row.innerHTML = `
       <div class="track-row-num">${index + 1}</div>
-      <img class="track-row-thumb" src="${item.artworkUrl100}" alt="${item.trackName}" crossorigin="anonymous" />
+      <img class="track-row-thumb" src="${item.artworkUrl100}" alt="${item.trackName}" />
       <div class="track-row-info">
         <div class="track-row-title">${item.trackName}</div>
         <div class="track-row-artist">${item.artistName}</div>
       </div>
       <div class="track-row-actions">
-        <button class="row-icon-btn like-toggle ${liked ? 'liked' : ''}" title="Like">
+        <button type="button" class="row-icon-btn like-toggle ${liked ? 'liked' : ''}" title="Like">
           <i data-lucide="heart"></i>
         </button>
-        <button class="row-icon-btn add-pl" title="Add to Playlist">
+        <button type="button" class="row-icon-btn add-pl" title="Add to Playlist">
           <i data-lucide="list-plus"></i>
         </button>
       </div>
@@ -1294,12 +1294,12 @@ function renderLibraryView() {
 function renderPlaylistsView() {
   playlistsGrid.innerHTML = '';
   playlists.forEach((pl) => {
-    const cover = pl.tracks[0]?.artworkUrl100 || 'munkify.png';
+    const cover = pl.tracks[0]?.artworkUrl100 || '/munkify.png';
     const card = document.createElement('div');
     card.className = 'media-card';
     card.innerHTML = `
       <div class="cover-box">
-        <img src="${cover}" alt="${pl.name}" crossorigin="anonymous" />
+        <img src="${cover}" alt="${pl.name}" />
       </div>
       <div class="card-title">${pl.name}</div>
       <div class="card-subtitle">${pl.tracks.length} songs</div>
