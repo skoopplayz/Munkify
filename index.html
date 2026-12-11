@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <!-- Tailwind CSS v4 Browser Runtime -->
+    <!-- Tailwind CSS v4 -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="/styles.css" />
     <!-- Lucide Icons -->
@@ -19,130 +19,131 @@
     <!-- Google Identity Services for OAuth -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
-  <body class="font-sans antialiased selection:bg-neutral-900 selection:text-white">
+  <body class="font-sans antialiased bg-white text-[#141414] selection:bg-neutral-900 selection:text-white">
     <div class="app-shell">
-      <!-- Left Sidebar (GitHub Outline Shadow + Drag Resizer) -->
+      <!-- Left Sidebar -->
       <aside class="sidebar" id="sidebar">
-        <div class="sidebar-top">
-          <!-- Top Bar: Sliders Left, Munkify Logo Right -->
-          <div class="brand-header">
-            <button
-              type="button"
-              class="sliders-btn"
-              id="sidebarToggleBtn"
-              title="Settings"
-              aria-label="Settings"
-            >
-              <i data-lucide="sliders-horizontal"></i>
-            </button>
-            <div class="brand-logo" id="brandLogoHome" title="Back to Catalog">
-              <img
-                src="/munkify.png"
-                alt="Munkify"
-                onerror="this.style.display='none'; document.getElementById('fallbackLogoMark').style.display='inline-flex';"
-              />
-              <span id="fallbackLogoMark" class="fallback-logo" style="display: none;">
-                <svg width="26" height="24" viewBox="0 0 28 24" fill="currentColor">
-                  <path d="M9.5 4.5a4.5 4.5 0 1 1-4.3 5.8A4.5 4.5 0 0 1 9.5 4.5zm11-2a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8zm-5.5 9a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8z" />
-                </svg>
-                <span>Munkify</span>
-              </span>
+        <div class="sidebar-main-pad">
+          <div class="sidebar-top">
+            <!-- Top Bar: Circular Sliders Left, Munkify Logo Right -->
+            <div class="brand-header">
+              <button
+                type="button"
+                class="sliders-btn transition-transform duration-200 hover:scale-105 active:scale-95"
+                id="sidebarToggleBtn"
+                title="Settings"
+                aria-label="Settings"
+              >
+                <i data-lucide="sliders-horizontal"></i>
+              </button>
+
+              <div
+                class="brand-logo transition-opacity duration-200 hover:opacity-80"
+                id="brandLogoHome"
+                title="Back to Catalog"
+              >
+                <img
+                  src="/munkify.png"
+                  alt="Munkify"
+                  onerror="this.style.display='none'; document.getElementById('fallbackLogoMark').style.display='inline-flex';"
+                />
+                <span id="fallbackLogoMark" class="fallback-logo" style="display: none;">
+                  <svg width="26" height="24" viewBox="0 0 28 24" fill="currentColor">
+                    <path d="M9.5 4.5a4.5 4.5 0 1 1-4.3 5.8A4.5 4.5 0 0 1 9.5 4.5zm11-2a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8zm-5.5 9a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8z" />
+                  </svg>
+                  <span>Munkify</span>
+                </span>
+              </div>
             </div>
+
+            <!-- Search Input + White Square Button -->
+            <div class="search-wrapper">
+              <div class="search-box">
+                <input
+                  type="text"
+                  id="searchInput"
+                  class="search-input"
+                  placeholder=""
+                  aria-label="Search clean music or artists"
+                  autocomplete="off"
+                />
+                <button type="button" class="search-square-btn" id="searchClearBtn" title="Search">
+                  <i data-lucide="search" id="searchIcon"></i>
+                </button>
+              </div>
+              <div class="search-dropdown" id="searchResults"></div>
+            </div>
+
+            <!-- Navigation Stack: Clicked/Active tab expands largest & turns solid black -->
+            <nav class="nav-menu" aria-label="Primary Navigation">
+              <button type="button" class="nav-btn active" data-view="catalog" id="navCatalog">
+                <i data-lucide="layout-grid"></i>
+                <span>Catalog</span>
+              </button>
+              <button type="button" class="nav-btn" data-view="playlists" id="navPlaylists">
+                <i data-lucide="list-music"></i>
+                <span>Playlists</span>
+              </button>
+              <button type="button" class="nav-btn" data-view="library" id="navLibrary">
+                <i data-lucide="library"></i>
+                <span>Library</span>
+              </button>
+              <button type="button" class="nav-btn" data-view="liked" id="navLiked">
+                <i data-lucide="heart"></i>
+                <span>Liked</span>
+              </button>
+            </nav>
           </div>
 
-          <!-- Search Input + Floating Square Search Button -->
-          <div class="search-wrapper">
-            <div class="search-box">
-              <input
-                type="text"
-                id="searchInput"
-                class="search-input"
-                placeholder="Search songs or artists..."
-                aria-label="Search music"
-                autocomplete="off"
-              />
-              <button type="button" class="search-square-btn" id="searchClearBtn" title="Search">
-                <i data-lucide="search" id="searchIcon"></i>
+          <div class="sidebar-divider"></div>
+
+          <!-- Recently Played Section + Bottom-Right Collapse Button -->
+          <div class="sidebar-middle">
+            <div class="recent-header">
+              <h4>Recently Played</h4>
+            </div>
+            <div class="recent-body">
+              <div class="recent-list" id="recentList"></div>
+              <button
+                type="button"
+                class="recent-collapse-btn transition-all duration-200 hover:scale-105 active:scale-95"
+                id="collapseSidebarBtn"
+                title="Collapse Sidebar"
+                aria-label="Collapse Sidebar"
+              >
+                <i data-lucide="panel-left-close"></i>
               </button>
             </div>
-            <div class="search-dropdown" id="searchResults"></div>
-          </div>
-
-          <!-- Navigation Stack -->
-          <nav class="nav-menu">
-            <button type="button" class="nav-btn active" data-view="catalog" id="navCatalog">
-              <i data-lucide="layout-grid"></i>
-              <span>Catalog</span>
-            </button>
-            <button type="button" class="nav-btn" data-view="playlists" id="navPlaylists">
-              <i data-lucide="list-music"></i>
-              <span>Playlists</span>
-            </button>
-            <button type="button" class="nav-btn" data-view="library" id="navLibrary">
-              <i data-lucide="library"></i>
-              <span>Library</span>
-            </button>
-            <button type="button" class="nav-btn" data-view="liked" id="navLiked">
-              <i data-lucide="heart"></i>
-              <span>Liked</span>
-            </button>
-          </nav>
-        </div>
-
-        <!-- Recently Played Section + Collapse Button -->
-        <div class="sidebar-middle">
-          <div class="recent-header">
-            <h4>Recently Played</h4>
-          </div>
-          <div class="recent-body">
-            <div class="recent-list" id="recentList"></div>
-            <button
-              type="button"
-              class="recent-collapse-btn"
-              id="collapseSidebarBtn"
-              title="Collapse Sidebar"
-              aria-label="Collapse Sidebar"
-            >
-              <i data-lucide="panel-left-close"></i>
-            </button>
           </div>
         </div>
 
-        <!-- Bottom Pill Google OAuth Button -->
-        <div class="sidebar-bottom">
-          <div id="authSignedOut">
+        <!-- Framed Bottom Google OAuth Box matching wireframe -->
+        <div class="sidebar-bottom-box">
+          <div id="authSignedOut" class="w-full flex justify-center">
             <button type="button" class="google-oauth-btn" id="googleSignInBtn">
-              <svg class="google-g-icon" viewBox="0 0 24 24" width="22" height="22">
-                <defs>
-                  <linearGradient id="munkGoogleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#EA4335" />
-                    <stop offset="35%" stop-color="#FBBC05" />
-                    <stop offset="70%" stop-color="#34A853" />
-                    <stop offset="100%" stop-color="#4285F4" />
-                  </linearGradient>
-                </defs>
+              <svg class="google-g-icon" viewBox="0 0 24 24" width="20" height="20">
                 <path
-                  fill="url(#munkGoogleGrad)"
-                  d="M21.8 10.2h-9.6v3.9h5.5c-.24 1.28-.96 2.36-2.05 3.08v2.56h3.32c1.94-1.79 3.03-4.42 3.03-7.54 0-.7-.06-1.38-.2-2.06z"
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                 />
                 <path
                   fill="#34A853"
-                  d="M12.2 22c2.77 0 5.09-.92 6.79-2.49l-3.32-2.56c-.92.62-2.09.98-3.47.98-2.67 0-4.93-1.8-5.74-4.22H3.03v2.64C4.72 19.71 8.17 22 12.2 22z"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
                 />
                 <path
                   fill="#FBBC05"
-                  d="M6.46 13.71a6.03 6.03 0 0 1 0-3.82V7.25H3.03a10.02 10.02 0 0 0 0 9.1l3.43-2.64z"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
                 />
                 <path
                   fill="#EA4335"
-                  d="M12.2 5.77c1.51 0 2.86.52 3.93 1.54l2.95-2.95C17.28 2.7 14.96 1.8 12.2 1.8 8.17 1.8 4.72 4.09 3.03 7.25l3.43 2.64c.81-2.42 3.07-4.12 5.74-4.12z"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
               </svg>
               <span>Sign in with Google</span>
             </button>
           </div>
 
-          <div id="authSignedIn" class="user-profile-pill" style="display: none;">
+          <div id="authSignedIn" class="user-profile-pill w-full" style="display: none;">
             <img id="userAvatar" src="" alt="User" class="user-avatar" />
             <div class="user-details">
               <div id="userNameDisplay" class="user-name">User</div>
@@ -164,7 +165,7 @@
         ></div>
       </aside>
 
-      <!-- Right Stage: Dark Canvas + Bottom White Player Dock -->
+      <!-- Right Stage: Dark Canvas + Bottom White Player Dock (0 bottom radius) -->
       <div class="right-stage">
         <main class="main-canvas" id="mainCanvas">
           <!-- Catalog View -->
@@ -177,28 +178,52 @@
               <div class="shelf-header">
                 <h2>Trending</h2>
               </div>
-              <div class="cards-grid" id="trendingGrid"></div>
+              <div class="shelf-row" id="trendingGrid"></div>
             </section>
 
             <section class="shelf-section">
               <div class="shelf-header">
                 <h2>Most Streamed Artists</h2>
               </div>
-              <div class="artists-grid" id="artistsGrid"></div>
+              <div class="shelf-row artists-row" id="artistsGrid"></div>
             </section>
 
             <section class="shelf-section">
               <div class="shelf-header">
                 <h2>Recommended for You</h2>
               </div>
-              <div class="cards-grid" id="recommendedGrid"></div>
+              <div class="shelf-row" id="recommendedGrid"></div>
+            </section>
+          </div>
+
+          <!-- Dedicated Artist Page View -->
+          <div id="view-artist" class="view-section" style="display: none;">
+            <div class="mb-5">
+              <button type="button" class="primary-pill-btn" id="backFromArtistBtn">
+                <i data-lucide="arrow-left"></i>
+                <span>Back to Catalog</span>
+              </button>
+            </div>
+            <div id="artistHeroContainer" class="artist-hero-banner"></div>
+            <section class="shelf-section mt-6">
+              <div class="shelf-header">
+                <h2>Popular Clean Tracks</h2>
+              </div>
+              <div class="track-table" id="artistTracksList"></div>
+            </section>
+            <section class="shelf-section mt-6">
+              <div class="shelf-header">
+                <h2>Albums &amp; Releases</h2>
+              </div>
+              <div class="cards-grid" id="artistAlbumsGrid"></div>
             </section>
           </div>
 
           <!-- Search Results View -->
           <div id="view-search" class="view-section" style="display: none;">
-            <header class="welcome-header">
+            <header class="welcome-header flex-between">
               <h1 id="searchPageHeading">Search Results</h1>
+              <span class="clean-badge">Non-Explicit Filter Active</span>
             </header>
             <div class="track-table" id="searchFullList"></div>
           </div>
@@ -244,16 +269,23 @@
 
             <div class="settings-panel">
               <div class="settings-group">
-                <h3>Playback & Audio Engine</h3>
+                <h3>Full-Length Playback &amp; Clean Filter</h3>
                 <div class="setting-row">
                   <div class="setting-copy">
-                    <div class="setting-title">Audio Source Mode</div>
-                    <div class="setting-desc">Auto uses full YouTube streams with instant iTunes AAC fallback.</div>
+                    <div class="setting-title">Playback Mode</div>
+                    <div class="setting-desc">Full Song Mode streams complete tracks via YouTube/Piped/Invidious audio.</div>
                   </div>
                   <select id="settingAudioMode" class="setting-select">
-                    <option value="auto">Auto (Full Stream + Preview Fallback)</option>
-                    <option value="preview">Fast 30s iTunes Preview Only</option>
+                    <option value="full">Full Song Stream (Default)</option>
+                    <option value="preview">Fast 30s Preview Only</option>
                   </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Strict Non-Explicit Filter</div>
+                    <div class="setting-desc">Automatically blocks explicit songs and substitutes clean versions.</div>
+                  </div>
+                  <input type="checkbox" id="settingCleanOnly" class="setting-toggle" checked disabled />
                 </div>
                 <div class="setting-row">
                   <div class="setting-copy">
@@ -275,7 +307,7 @@
               </div>
 
               <div class="settings-group">
-                <h3>Catalog & Appearance</h3>
+                <h3>Catalog &amp; Appearance</h3>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Catalog Stage Theme</div>
@@ -297,7 +329,7 @@
               </div>
 
               <div class="settings-group">
-                <h3>Data & Storage</h3>
+                <h3>Data &amp; Storage</h3>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Clear Recently Played</div>
@@ -317,7 +349,7 @@
           </div>
         </main>
 
-        <!-- White Bottom Player Dock -->
+        <!-- White Bottom Player Dock (0 bottom border radius) -->
         <footer class="bottom-player">
           <!-- Left: Framed Album Art + Song - Artist / Album -->
           <div class="player-left">
@@ -329,7 +361,7 @@
               <div class="player-title-row">
                 <span class="player-title" id="trackTitle">Not Playing</span>
                 <span class="player-dash"> - </span>
-                <span class="player-artist" id="artistName">Select a song</span>
+                <span class="player-artist cursor-pointer hover:underline" id="artistName">Select a song</span>
               </div>
               <div class="player-album" id="albumName">Munkify</div>
             </div>
@@ -344,7 +376,7 @@
               <button type="button" class="play-circle-btn" id="playPauseBtn" title="Play / Pause">
                 <i data-lucide="play"></i>
               </button>
-              <button type="button" class="transport-btn" id="nextBtn" title="Next / Forward 10s">
+              <button type="button" class="transport-btn" id="nextBtn" title="Next Song">
                 <i data-lucide="skip-forward"></i>
               </button>
             </div>
@@ -397,7 +429,7 @@
       </div>
     </div>
 
-    <!-- Off-screen Audio Engines (YouTube + HTML5 Fallback Audio) -->
+    <!-- Off-screen Audio Engines (YouTube Full Stream + HTML5 Audio Stream) -->
     <div id="ytPlayerWrap" aria-hidden="true">
       <div id="ytPlayer"></div>
     </div>

@@ -1,16 +1,13 @@
 // ==========================================
-// Munkify - Complete Static Music App Engine
+// Munkify - Full-Song Clean Streaming Engine
 // ==========================================
 
 const YT_KEY = 'AIzaSyBQpYqy6P7hBtUCoTPJCEVjZKx5BzB-ItU';
 const SEARCH_EP = 'https://itunes.apple.com/search?term=';
-
-// Optional: Paste your Google OAuth Client ID here for native Google Sign-In button
 const GOOGLE_OAUTH_CLIENT_ID = '';
 
-// Sidebar Drag Constraints
-const DEFAULT_SIDEBAR_WIDTH = 266;
-const MIN_SIDEBAR_WIDTH = 220;
+const DEFAULT_SIDEBAR_WIDTH = 276;
+const MIN_SIDEBAR_WIDTH = 230;
 const MAX_SIDEBAR_WIDTH = 440;
 
 // DOM Elements
@@ -30,6 +27,13 @@ const artistsGrid = document.querySelector('#artistsGrid');
 const recommendedGrid = document.querySelector('#recommendedGrid');
 const recentList = document.querySelector('#recentList');
 
+// Artist Page DOM
+const backFromArtistBtn = document.querySelector('#backFromArtistBtn');
+const artistHeroContainer = document.querySelector('#artistHeroContainer');
+const artistTracksList = document.querySelector('#artistTracksList');
+const artistAlbumsGrid = document.querySelector('#artistAlbumsGrid');
+
+// Views DOM
 const searchPageHeading = document.querySelector('#searchPageHeading');
 const searchFullList = document.querySelector('#searchFullList');
 const likedList = document.querySelector('#likedList');
@@ -37,7 +41,7 @@ const libraryList = document.querySelector('#libraryList');
 const playlistsGrid = document.querySelector('#playlistsGrid');
 const playlistDetailContainer = document.querySelector('#playlistDetailContainer');
 
-// Settings DOM Elements
+// Settings DOM
 const settingAudioMode = document.querySelector('#settingAudioMode');
 const settingAutoLoop = document.querySelector('#settingAutoLoop');
 const settingDefaultVolume = document.querySelector('#settingDefaultVolume');
@@ -48,7 +52,7 @@ const settingsClearRecentBtn = document.querySelector('#settingsClearRecentBtn')
 const settingsResetAllBtn = document.querySelector('#settingsResetAllBtn');
 const backFromSettingsBtn = document.querySelector('#backFromSettingsBtn');
 
-// Player DOM Elements
+// Player DOM
 const trackTitleEl = document.querySelector('#trackTitle');
 const artistNameEl = document.querySelector('#artistName');
 const albumNameEl = document.querySelector('#albumName');
@@ -66,7 +70,7 @@ const progressBar = document.querySelector('#progress');
 const currentTimeSpan = document.querySelector('#currentTime');
 const fallbackAudio = document.querySelector('#fallbackAudio');
 
-// Auth DOM Elements
+// Auth DOM
 const authSignedOut = document.querySelector('#authSignedOut');
 const authSignedIn = document.querySelector('#authSignedIn');
 const googleSignInBtn = document.querySelector('#googleSignInBtn');
@@ -88,8 +92,6 @@ let isPlaying = false;
 let isMuted = false;
 let isDragging = false;
 let isResizingSidebar = false;
-let autoExpandedByHover = false;
-let hoverCollapseTimer = null;
 let searchTimeout = null;
 let currentView = 'catalog';
 let activePlaylistId = null;
@@ -97,12 +99,13 @@ let activePlaylistId = null;
 let trendingTracks = [];
 let recommendedTracks = [];
 let popularArtists = [];
+let activeQueue = [];
 let currentTrackObj = null;
 
 let savedSidebarWidth = Number(localStorage.getItem('munkify_sidebar_width')) || DEFAULT_SIDEBAR_WIDTH;
 
 const defaultSettings = {
-  audioMode: 'auto',
+  audioMode: 'full',
   autoLoop: false,
   defaultVolume: 100,
   stageTheme: 'charcoal',
@@ -120,11 +123,29 @@ let likedTracks = JSON.parse(localStorage.getItem('likedTracks')) || [];
 let recentlyPlayed = JSON.parse(localStorage.getItem('munkify_recent')) || [];
 let libraryTracks = JSON.parse(localStorage.getItem('munkify_library')) || [];
 let playlists = JSON.parse(localStorage.getItem('munkify_playlists')) || [
-  { id: 'pl-favorites', name: 'Munkify Mix', tracks: [] }
+  { id: 'pl-favorites', name: 'Munkify Clean Mix', tracks: [] }
 ];
 
 // ==========================================
-// Lucide Icon Helper
+// Non-Explicit Music Filter Helpers
+// ==========================================
+const EXPLICIT_REGEX = /\b(explicit|uncensored|dirty version|nsfw)\b/i;
+
+function isCleanTrack(item) {
+  if (!item) return false;
+  if (item.trackExplicitness && item.trackExplicitness.toLowerCase() === 'explicit') return false;
+  if (item.collectionExplicitness && item.collectionExplicitness.toLowerCase() === 'explicit') return false;
+  const combined = `${item.trackName || ''} ${item.collectionName || ''}`;
+  if (EXPLICIT_REGEX.test(combined)) return false;
+  return true;
+}
+
+function filterCleanTracks(list) {
+  return (list || []).filter(isCleanTrack);
+}
+
+// ==========================================
+// Lucide Icons
 // ==========================================
 function refreshIcons() {
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -133,7 +154,7 @@ function refreshIcons() {
 }
 
 // ==========================================
-// Sidebar Drag Resize & Proximity Hover-Reopen
+// Sidebar Resize
 // ==========================================
 function applySidebarWidth(px) {
   const clamped = Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, Math.round(px)));
@@ -146,7 +167,6 @@ sidebarResizer?.addEventListener('mousedown', (e) => {
   if (window.innerWidth <= 900 || sidebar.classList.contains('collapsed')) return;
   e.preventDefault();
   isResizingSidebar = true;
-  autoExpandedByHover = false;
   document.body.classList.add('is-resizing-sidebar');
 });
 
@@ -155,46 +175,10 @@ sidebarResizer?.addEventListener('dblclick', () => {
 });
 
 document.addEventListener('mousemove', (e) => {
-  if (isResizingSidebar) {
-    const shellRect = document.querySelector('.app-shell')?.getBoundingClientRect();
-    const offsetLeft = shellRect ? shellRect.left + 14 : 14;
-    applySidebarWidth(e.clientX - offsetLeft);
-    return;
-  }
-
-  if (window.innerWidth <= 900) return;
-
-  if (sidebar.classList.contains('collapsed')) {
-    const rect = sidebar.getBoundingClientRect();
-    const nearSidebar =
-      e.clientX <= rect.right + 36 &&
-      e.clientY >= rect.top - 12 &&
-      e.clientY <= rect.bottom + 12;
-
-    if (nearSidebar) {
-      clearTimeout(hoverCollapseTimer);
-      autoExpandedByHover = true;
-      sidebar.classList.remove('collapsed');
-    }
-  } else if (autoExpandedByHover) {
-    const rect = sidebar.getBoundingClientRect();
-    const outsideSidebar =
-      e.clientX > rect.right + 48 ||
-      e.clientY < rect.top - 16 ||
-      e.clientY > rect.bottom + 16;
-
-    if (outsideSidebar && !searchResults.classList.contains('active')) {
-      clearTimeout(hoverCollapseTimer);
-      hoverCollapseTimer = setTimeout(() => {
-        if (autoExpandedByHover && !searchResults.classList.contains('active')) {
-          sidebar.classList.add('collapsed');
-          autoExpandedByHover = false;
-        }
-      }, 220);
-    } else {
-      clearTimeout(hoverCollapseTimer);
-    }
-  }
+  if (!isResizingSidebar) return;
+  const shellRect = document.querySelector('.app-shell')?.getBoundingClientRect();
+  const offsetLeft = shellRect ? shellRect.left + 14 : 14;
+  applySidebarWidth(e.clientX - offsetLeft);
 });
 
 document.addEventListener('mouseup', () => {
@@ -204,7 +188,7 @@ document.addEventListener('mouseup', () => {
 });
 
 // ==========================================
-// Settings Persistence & Application
+// Settings
 // ==========================================
 const stageThemeColors = {
   charcoal: '#262626',
@@ -217,7 +201,7 @@ function saveSettings() {
 }
 
 function applySettings() {
-  if (settingAudioMode) settingAudioMode.value = settings.audioMode || 'auto';
+  if (settingAudioMode) settingAudioMode.value = settings.audioMode || 'full';
   if (settingAutoLoop) settingAutoLoop.checked = Boolean(settings.autoLoop);
   if (settingDefaultVolume) settingDefaultVolume.value = Number(settings.defaultVolume);
   if (settingVolumeValue) settingVolumeValue.textContent = `${Number(settings.defaultVolume)}%`;
@@ -284,23 +268,14 @@ settingsClearRecentBtn?.addEventListener('click', () => {
 
 settingsResetAllBtn?.addEventListener('click', () => {
   if (!confirm('Reset your profile, liked songs, library, playlists, and settings?')) return;
-  localStorage.removeItem('munkify_user');
-  localStorage.removeItem('likedTracks');
-  localStorage.removeItem('munkify_recent');
-  localStorage.removeItem('munkify_library');
-  localStorage.removeItem('munkify_playlists');
-  localStorage.removeItem('munkify_settings');
-  localStorage.removeItem('munkify_sidebar_width');
-  localStorage.removeItem('lastPlayed');
-
+  localStorage.clear();
   currentUser = null;
   likedTracks = [];
   recentlyPlayed = [];
   libraryTracks = [];
-  playlists = [{ id: 'pl-favorites', name: 'Munkify Mix', tracks: [] }];
+  playlists = [{ id: 'pl-favorites', name: 'Munkify Clean Mix', tracks: [] }];
   settings = { ...defaultSettings };
   applySidebarWidth(DEFAULT_SIDEBAR_WIDTH);
-
   applySettings();
   updateAuthUI();
   renderRecentlyPlayed();
@@ -308,13 +283,15 @@ settingsResetAllBtn?.addEventListener('click', () => {
 });
 
 // ==========================================
-// Navigation & Views
+// Navigation & Views (Active Tab Enlarges & Turns Black)
 // ==========================================
 function switchView(viewName) {
   currentView = viewName;
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+    const isMatch = btn.dataset.view === viewName;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-current', isMatch ? 'page' : 'false');
   });
 
   document.querySelectorAll('.view-section').forEach((sec) => {
@@ -341,29 +318,101 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
 });
 
 sidebarToggleBtn?.addEventListener('click', () => {
-  if (currentView === 'settings') {
-    switchView('catalog');
-  } else {
-    switchView('settings');
-  }
+  switchView(currentView === 'settings' ? 'catalog' : 'settings');
 });
 
-backFromSettingsBtn?.addEventListener('click', () => {
-  switchView('catalog');
-});
+backFromSettingsBtn?.addEventListener('click', () => switchView('catalog'));
+backFromArtistBtn?.addEventListener('click', () => switchView('catalog'));
 
 collapseSidebarBtn?.addEventListener('click', () => {
-  autoExpandedByHover = false;
-  clearTimeout(hoverCollapseTimer);
   sidebar.classList.toggle('collapsed');
 });
 
-brandLogoHome?.addEventListener('click', () => {
-  switchView('catalog');
-});
+brandLogoHome?.addEventListener('click', () => switchView('catalog'));
+queueBtn?.addEventListener('click', () => switchView('library'));
 
-queueBtn?.addEventListener('click', () => {
-  switchView('library');
+// ==========================================
+// Artist Profile Pages
+// ==========================================
+async function openArtistPage(artistName, fallbackArtwork = '/munkify.png', subtitle = 'Featured Artist') {
+  const cleanArtist = artistName.trim();
+  switchView('artist');
+
+  artistHeroContainer.innerHTML = `
+    <img class="artist-hero-avatar" src="${fallbackArtwork}" alt="${cleanArtist}" />
+    <div class="artist-hero-info">
+      <div class="artist-hero-tag">Verified Clean Catalog • Artist</div>
+      <h1 class="artist-hero-name">${cleanArtist}</h1>
+      <div class="artist-hero-sub">${subtitle}</div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <button type="button" class="primary-pill-btn" id="artistPlayAllBtn">
+          <i data-lucide="play"></i>
+          <span>Play Artist Radio</span>
+        </button>
+      </div>
+    </div>
+  `;
+  artistTracksList.innerHTML = `<div class="empty-state-msg">Loading non-explicit songs by ${cleanArtist}...</div>`;
+  artistAlbumsGrid.innerHTML = '';
+  refreshIcons();
+
+  try {
+    const res = await fetch(
+      `${SEARCH_EP}${encodeURIComponent(cleanArtist)}&entity=song&attribute=artistTerm&explicit=No&limit=25`
+    );
+    const data = await res.json();
+    const artistTracks = filterCleanTracks(
+      (data.results || [])
+        .filter((item) => item.trackName && item.artistName)
+        .map((item) => ({
+          trackName: item.trackName,
+          artistName: item.artistName,
+          collectionName: item.collectionName || 'Single',
+          artworkUrl100: (item.artworkUrl100 || fallbackArtwork).replace('100x100', '400x400'),
+          previewUrl: item.previewUrl || '',
+          trackExplicitness: item.trackExplicitness || 'notExplicit',
+          collectionExplicitness: item.collectionExplicitness || 'notExplicit'
+        }))
+    );
+
+    const heroImg = artistHeroContainer.querySelector('.artist-hero-avatar');
+    if (heroImg && artistTracks[0]?.artworkUrl100) {
+      heroImg.src = artistTracks[0].artworkUrl100;
+    }
+
+    const playAllBtn = document.querySelector('#artistPlayAllBtn');
+    playAllBtn?.addEventListener('click', () => {
+      if (artistTracks.length > 0) {
+        activeQueue = [...artistTracks];
+        playSong(artistTracks[0]);
+      }
+    });
+
+    if (!artistTracks.length) {
+      artistTracksList.innerHTML = `<div class="empty-state-msg">No non-explicit tracks found for ${cleanArtist}.</div>`;
+      return;
+    }
+
+    renderTrackRows(artistTracksList, artistTracks.slice(0, 12));
+
+    // Unique Clean Albums
+    const albumMap = new Map();
+    artistTracks.forEach((t) => {
+      if (t.collectionName && !albumMap.has(t.collectionName)) {
+        albumMap.set(t.collectionName, t);
+      }
+    });
+    renderSquareCardGrid(artistAlbumsGrid, Array.from(albumMap.values()).slice(0, 8));
+    refreshIcons();
+  } catch {
+    artistTracksList.innerHTML = `<div class="empty-state-msg">Unable to load artist catalog right now.</div>`;
+  }
+}
+
+artistNameEl?.addEventListener('click', () => {
+  if (currentTrackObj?.artistName) {
+    openArtistPage(currentTrackObj.artistName, currentTrackObj.artworkUrl100);
+  }
 });
 
 // ==========================================
@@ -380,7 +429,7 @@ function updateAuthUI() {
       `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=141414&color=ffffff`;
     welcomeHeading.textContent = `Welcome, ${currentUser.name}`;
   } else {
-    authSignedOut.style.display = 'block';
+    authSignedOut.style.display = 'flex';
     authSignedIn.style.display = 'none';
     welcomeHeading.textContent = 'Welcome, [User]';
   }
@@ -434,9 +483,7 @@ function initGoogleIdentity() {
         width: 320
       });
     }
-  } catch (err) {
-    console.warn('Google Identity init skipped:', err);
-  }
+  } catch {}
 }
 
 googleSignInBtn.addEventListener('click', () => {
@@ -480,7 +527,8 @@ signOutBtn.addEventListener('click', () => {
 });
 
 // ==========================================
-// Dual-Engine Audio Playback (YouTube + HTML5 Fallback)
+// Full-Song Dual-Engine Audio Playback
+// (YouTube IFrame + Piped/Invidious Full Streams + HTML5 Audio)
 // ==========================================
 function loadYouTubeAPI() {
   return new Promise((resolve, reject) => {
@@ -527,27 +575,27 @@ async function initPlayer() {
           if (event.data === window.YT.PlayerState.PLAYING) {
             isPlaying = true;
             setPlayButtonIcon(true);
-          } else if (
-            event.data === window.YT.PlayerState.PAUSED ||
-            event.data === window.YT.PlayerState.ENDED
-          ) {
+          } else if (event.data === window.YT.PlayerState.PAUSED) {
             isPlaying = false;
             setPlayButtonIcon(false);
-          }
-          if (event.data === window.YT.PlayerState.ENDED && isLooping) {
-            ytPlayer.seekTo(0, true);
-            ytPlayer.playVideo();
+          } else if (event.data === window.YT.PlayerState.ENDED) {
+            if (isLooping) {
+              ytPlayer.seekTo(0, true);
+              ytPlayer.playVideo();
+            } else {
+              playNextInQueue();
+            }
           }
         },
         onError: () => {
           if (currentTrackObj) {
-            playHtml5PreviewFallback(currentTrackObj);
+            playFullAudioStreamFallback(currentTrackObj);
           }
         }
       }
     });
-  } catch (err) {
-    console.warn('YouTube IFrame API unavailable, using HTML5 audio engine:', err);
+  } catch {
+    console.warn('YouTube IFrame API unavailable, using direct stream engine');
   }
 }
 
@@ -569,8 +617,7 @@ fallbackAudio.addEventListener('ended', () => {
     fallbackAudio.currentTime = 0;
     fallbackAudio.play().catch(() => {});
   } else {
-    isPlaying = false;
-    setPlayButtonIcon(false);
+    playNextInQueue();
   }
 });
 
@@ -598,18 +645,22 @@ function togglePlayback() {
   }
 
   if (activeEngine === 'youtube' && ytPlayer && ytReady) {
-    if (isPlaying) {
-      ytPlayer.pauseVideo();
-    } else {
-      ytPlayer.playVideo();
-    }
+    if (isPlaying) ytPlayer.pauseVideo();
+    else ytPlayer.playVideo();
   } else if (activeEngine === 'html5' && fallbackAudio.src) {
-    if (fallbackAudio.paused) {
-      fallbackAudio.play().catch(() => {});
-    } else {
-      fallbackAudio.pause();
-    }
+    if (fallbackAudio.paused) fallbackAudio.play().catch(() => {});
+    else fallbackAudio.pause();
   }
+}
+
+function playNextInQueue() {
+  const list = activeQueue.length ? activeQueue : trendingTracks;
+  if (!list.length || !currentTrackObj) return;
+  const idx = list.findIndex(
+    (t) => t.trackName === currentTrackObj.trackName && t.artistName === currentTrackObj.artistName
+  );
+  const nextTrack = list[(idx + 1) % list.length];
+  if (nextTrack) playSong(nextTrack);
 }
 
 playPauseBtn.addEventListener('click', togglePlayback);
@@ -624,13 +675,7 @@ prevBtn.addEventListener('click', () => {
 });
 
 nextBtn.addEventListener('click', () => {
-  if (activeEngine === 'youtube' && ytPlayer && ytReady) {
-    const now = ytPlayer.getCurrentTime() || 0;
-    ytPlayer.seekTo(now + 10, true);
-  } else if (activeEngine === 'html5') {
-    const dur = fallbackAudio.duration || 30;
-    fallbackAudio.currentTime = Math.min(dur, (fallbackAudio.currentTime || 0) + 10);
-  }
+  playNextInQueue();
 });
 
 function setMasterVolume(val) {
@@ -695,7 +740,7 @@ setInterval(() => {
     progressBar.style.width = `${(current / total) * 100}%`;
     currentTimeSpan.textContent = formatTime(current);
   }
-}, 300);
+}, 250);
 
 function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -735,76 +780,43 @@ document.addEventListener('mousemove', dragSeek);
 document.addEventListener('mouseup', endSeek);
 
 // ==========================================
-// Track Resolution & Playback Pipeline
+// Full-Track Stream Resolution (Clean Version Priority)
 // ==========================================
-async function resolveItunesPreview(track) {
-  if (track.previewUrl) return track.previewUrl;
-  try {
-    const q = `${track.trackName} ${track.artistName}`;
-    const res = await fetch(`${SEARCH_EP}${encodeURIComponent(q)}&media=music&limit=1`);
-    const data = await res.json();
-    const hit = data.results?.[0];
-    if (hit?.previewUrl) {
-      track.previewUrl = hit.previewUrl;
-      return hit.previewUrl;
-    }
-  } catch {}
-  return null;
-}
+async function searchCleanVideoId(query) {
+  const cleanQuery = `${query} clean official audio`;
 
-async function playHtml5PreviewFallback(track) {
-  activeEngine = 'html5';
-  try {
-    if (ytPlayer && ytReady && typeof ytPlayer.stopVideo === 'function') {
-      ytPlayer.stopVideo();
-    }
-  } catch {}
-
-  const previewUrl = await resolveItunesPreview(track);
-  if (!previewUrl) {
-    isPlaying = false;
-    setPlayButtonIcon(false);
-    return;
-  }
-
-  fallbackAudio.src = previewUrl;
-  fallbackAudio.loop = isLooping;
-  fallbackAudio.muted = isMuted;
-  fallbackAudio.volume = (Number(volumeSlider.value) || 100) / 100;
-
-  try {
-    await fallbackAudio.play();
-    isPlaying = true;
-    setPlayButtonIcon(true);
-  } catch (err) {
-    console.warn('HTML5 audio play blocked:', err);
-    isPlaying = false;
-    setPlayButtonIcon(false);
-  }
-}
-
-async function searchYouTubeVideoId(query) {
+  // 1. YouTube Data API v3
   try {
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
-        query + ' audio'
-      )}&key=${YT_KEY}&type=video&videoEmbeddable=true&maxResults=3`
+        cleanQuery
+      )}&key=${YT_KEY}&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=4`
     );
     if (res.ok) {
       const data = await res.json();
-      if (data.items && data.items.length > 0) {
-        return data.items[0].id.videoId;
-      }
+      const safeItem = (data.items || []).find(
+        (it) => !EXPLICIT_REGEX.test(it.snippet?.title || '')
+      );
+      if (safeItem?.id?.videoId) return safeItem.id.videoId;
     }
   } catch {}
 
-  const pipedInstances = ['https://pipedapi.kavin.rocks', 'https://pipedapi.tokhmi.xyz'];
+  // 2. Piped API Fallback
+  const pipedInstances = [
+    'https://pipedapi.kavin.rocks',
+    'https://pipedapi.tokhmi.xyz',
+    'https://pipedapi.adminforge.de'
+  ];
   for (const host of pipedInstances) {
     try {
-      const res = await fetch(`${host}/search?q=${encodeURIComponent(query + ' audio')}&filter=music_songs`);
+      const res = await fetch(
+        `${host}/search?q=${encodeURIComponent(cleanQuery)}&filter=music_songs`
+      );
       if (res.ok) {
         const data = await res.json();
-        const first = data.items?.find((i) => i.url && i.url.includes('v='));
+        const first = (data.items || []).find(
+          (i) => i.url && i.url.includes('v=') && !EXPLICIT_REGEX.test(i.title || '')
+        );
         if (first) {
           const id = new URL('https://youtube.com' + first.url).searchParams.get('v');
           if (id) return id;
@@ -813,19 +825,98 @@ async function searchYouTubeVideoId(query) {
     } catch {}
   }
 
+  // 3. Invidious API Fallback
+  const invidiousInstances = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de'];
+  for (const host of invidiousInstances) {
+    try {
+      const res = await fetch(
+        `${host}/api/v1/search?q=${encodeURIComponent(cleanQuery)}&type=video`
+      );
+      if (res.ok) {
+        const items = await res.json();
+        const first = (items || []).find(
+          (i) => i.videoId && !EXPLICIT_REGEX.test(i.title || '')
+        );
+        if (first?.videoId) return first.videoId;
+      }
+    } catch {}
+  }
+
   return null;
 }
 
-async function playSong(trackInput, legacyArtist, legacyArtwork, legacyAlbum = 'Single') {
-  const track =
-    typeof trackInput === 'object'
-      ? { ...trackInput }
-      : {
-          trackName: trackInput,
-          artistName: legacyArtist,
-          artworkUrl100: legacyArtwork,
-          collectionName: legacyAlbum
-        };
+async function resolveFullPipedAudioStream(videoId) {
+  if (!videoId) return null;
+  const pipedInstances = ['https://pipedapi.kavin.rocks', 'https://pipedapi.tokhmi.xyz'];
+  for (const host of pipedInstances) {
+    try {
+      const res = await fetch(`${host}/streams/${videoId}`);
+      if (res.ok) {
+        const data = await res.json();
+        const audioStreams = (data.audioStreams || []).sort(
+          (a, b) => (b.bitrate || 0) - (a.bitrate || 0)
+        );
+        if (audioStreams[0]?.url) return audioStreams[0].url;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+async function playFullAudioStreamFallback(track, videoId = null) {
+  activeEngine = 'html5';
+  try {
+    if (ytPlayer && ytReady && typeof ytPlayer.stopVideo === 'function') {
+      ytPlayer.stopVideo();
+    }
+  } catch {}
+
+  // Try direct full-length audio stream first before 30s preview
+  let streamUrl = await resolveFullPipedAudioStream(videoId);
+
+  if (!streamUrl) {
+    if (track.previewUrl) {
+      streamUrl = track.previewUrl;
+    } else {
+      try {
+        const q = `${track.trackName} ${track.artistName}`;
+        const res = await fetch(
+          `${SEARCH_EP}${encodeURIComponent(q)}&media=music&explicit=No&limit=1`
+        );
+        const data = await res.json();
+        const hit = filterCleanTracks(data.results || [])[0];
+        if (hit?.previewUrl) {
+          track.previewUrl = hit.previewUrl;
+          streamUrl = hit.previewUrl;
+        }
+      } catch {}
+    }
+  }
+
+  if (!streamUrl) {
+    isPlaying = false;
+    setPlayButtonIcon(false);
+    return;
+  }
+
+  fallbackAudio.src = streamUrl;
+  fallbackAudio.loop = isLooping;
+  fallbackAudio.muted = isMuted;
+  fallbackAudio.volume = (Number(volumeSlider.value) || 100) / 100;
+
+  try {
+    await fallbackAudio.play();
+    isPlaying = true;
+    setPlayButtonIcon(true);
+  } catch {
+    isPlaying = false;
+    setPlayButtonIcon(false);
+  }
+}
+
+async function playSong(trackInput) {
+  const track = { ...trackInput };
+  if (!isCleanTrack(track)) return;
 
   const cleanArt = track.artworkUrl100 || '/munkify.png';
   const hiResArt = cleanArt.includes('100x100')
@@ -851,17 +942,18 @@ async function playSong(trackInput, legacyArtist, legacyArtwork, legacyAlbum = '
   setPlayButtonIcon(true);
 
   if (settings.audioMode === 'preview') {
-    await playHtml5PreviewFallback(track);
+    await playFullAudioStreamFallback(track, null);
     return;
   }
 
-  const videoId = await searchYouTubeVideoId(`${track.trackName} ${track.artistName}`);
+  // Always resolve full-length clean audio track
+  const videoId = await searchCleanVideoId(`${track.trackName} ${track.artistName}`);
   if (videoId && ytPlayer && ytReady && typeof ytPlayer.loadVideoById === 'function') {
     activeEngine = 'youtube';
     ytPlayer.loadVideoById({ videoId, startSeconds: 0 });
     ytPlayer.playVideo();
   } else {
-    await playHtml5PreviewFallback(track);
+    await playFullAudioStreamFallback(track, videoId);
   }
 }
 
@@ -885,19 +977,15 @@ function toggleLikeTrack(track) {
   }
   localStorage.setItem('likedTracks', JSON.stringify(likedTracks));
 
-  if (currentView === 'catalog') {
-    renderCatalogShelves();
-  } else if (currentView === 'liked') {
-    renderLikedView();
-  } else if (currentView === 'library') {
-    renderLibraryView();
-  }
+  if (currentView === 'catalog') renderCatalogShelves();
+  else if (currentView === 'liked') renderLikedView();
+  else if (currentView === 'library') renderLibraryView();
   refreshIcons();
 }
 
 function addTrackToDefaultPlaylist(track) {
   if (!playlists.length) {
-    playlists.push({ id: 'pl-favorites', name: 'Munkify Mix', tracks: [] });
+    playlists.push({ id: 'pl-favorites', name: 'Munkify Clean Mix', tracks: [] });
   }
   const target = playlists[0];
   const exists = target.tracks.some(
@@ -931,7 +1019,7 @@ function addToLibrary(track) {
 }
 
 // ==========================================
-// Search (Live Dropdown + Full Catalog Search)
+// Search (Strict Non-Explicit Only)
 // ==========================================
 searchInput.addEventListener('input', () => {
   clearTimeout(searchTimeout);
@@ -953,7 +1041,7 @@ searchInput.addEventListener('input', () => {
     if (query.length > 1) {
       searchSongs(query, { showDropdown: true, updateView: false });
     }
-  }, 280);
+  }, 260);
 });
 
 searchInput.addEventListener('keydown', (e) => {
@@ -980,49 +1068,46 @@ searchClearBtn.addEventListener('click', () => {
 
 async function searchSongs(query, { showDropdown = true, updateView = false } = {}) {
   if (showDropdown) {
-    searchResults.innerHTML = `<div class="dropdown-item"><div class="dropdown-meta"><div class="dropdown-title">Searching...</div></div></div>`;
+    searchResults.innerHTML = `<div class="dropdown-item"><div class="dropdown-meta"><div class="dropdown-title">Searching clean catalog...</div></div></div>`;
     searchResults.classList.add('active');
   }
 
   if (updateView) {
     searchPageHeading.textContent = `Search: "${query}"`;
-    searchFullList.innerHTML = `<div class="empty-state-msg">Searching tracks and artists...</div>`;
+    searchFullList.innerHTML = `<div class="empty-state-msg">Searching non-explicit tracks and artists...</div>`;
   }
 
   try {
     const response = await fetch(
-      `${SEARCH_EP}${encodeURIComponent(query)}&media=music&limit=20`
+      `${SEARCH_EP}${encodeURIComponent(query)}&media=music&explicit=No&limit=30`
     );
     const data = await response.json();
-    const results = (data.results || [])
-      .filter((item) => item.trackName && item.artistName)
-      .map((item) => ({
-        trackName: item.trackName,
-        artistName: item.artistName,
-        collectionName: item.collectionName || 'Single',
-        artworkUrl100: item.artworkUrl100 || '/munkify.png',
-        previewUrl: item.previewUrl || ''
-      }));
+    const results = filterCleanTracks(
+      (data.results || [])
+        .filter((item) => item.trackName && item.artistName)
+        .map((item) => ({
+          trackName: item.trackName,
+          artistName: item.artistName,
+          collectionName: item.collectionName || 'Single',
+          artworkUrl100: item.artworkUrl100 || '/munkify.png',
+          previewUrl: item.previewUrl || '',
+          trackExplicitness: item.trackExplicitness || 'notExplicit',
+          collectionExplicitness: item.collectionExplicitness || 'notExplicit'
+        }))
+    );
 
-    if (showDropdown) {
-      displaySearchDropdown(results.slice(0, 8));
-    }
-    if (updateView) {
-      displaySearchFullView(results);
-    }
+    if (showDropdown) displaySearchDropdown(results.slice(0, 8));
+    if (updateView) displaySearchFullView(results);
   } catch {
     if (showDropdown) {
       searchResults.innerHTML = `<div class="dropdown-item"><div class="dropdown-meta"><div class="dropdown-title">Search unavailable</div></div></div>`;
-    }
-    if (updateView) {
-      searchFullList.innerHTML = `<div class="empty-state-msg">Unable to reach music search right now.</div>`;
     }
   }
 }
 
 function displaySearchDropdown(results) {
   if (!results.length) {
-    searchResults.innerHTML = `<div class="dropdown-item"><div class="dropdown-meta"><div class="dropdown-title">No results found</div></div></div>`;
+    searchResults.innerHTML = `<div class="dropdown-item"><div class="dropdown-meta"><div class="dropdown-title">No non-explicit matches found</div></div></div>`;
     return;
   }
 
@@ -1047,9 +1132,10 @@ function displaySearchDropdown(results) {
 
 function displaySearchFullView(results) {
   if (!results.length) {
-    searchFullList.innerHTML = `<div class="empty-state-msg">No matching tracks found.</div>`;
+    searchFullList.innerHTML = `<div class="empty-state-msg">No non-explicit tracks found.</div>`;
     return;
   }
+  activeQueue = [...results];
   renderTrackRows(searchFullList, results);
 }
 
@@ -1064,28 +1150,34 @@ document.addEventListener('click', (e) => {
 });
 
 // ==========================================
-// Catalog Feeds & Rendering
+// Non-Explicit Catalog Feeds & Rendering
 // ==========================================
 async function fetchTrendingFeed() {
   try {
-    const response = await fetch('https://itunes.apple.com/us/rss/topsongs/limit=24/json');
+    const response = await fetch(
+      'https://itunes.apple.com/us/rss/topsongs/limit=40/explicit=false/json'
+    );
     const data = await response.json();
     const entries = data.feed?.entry || [];
 
-    trendingTracks = entries.map((entry) => {
+    const parsed = entries.map((entry) => {
       const links = Array.isArray(entry.link) ? entry.link : [];
       const audioLink = links.find((l) => l.attributes?.type?.includes('audio'));
+      const contentAdvisory = entry['im:contentType']?.attributes?.term || '';
       return {
         trackName: entry['im:name']?.label || 'Untitled',
         artistName: entry['im:artist']?.label || 'Unknown Artist',
         collectionName: entry['im:collection']?.['im:name']?.label || 'Single',
-        artworkUrl100: entry['im:image']?.[2]?.label || '/munkify.png',
-        previewUrl: audioLink?.attributes?.href || ''
+        artworkUrl100: (entry['im:image']?.[2]?.label || '/munkify.png').replace('170x170', '400x400'),
+        previewUrl: audioLink?.attributes?.href || '',
+        trackExplicitness: contentAdvisory.toLowerCase() === 'explicit' ? 'explicit' : 'notExplicit'
       };
     });
 
-    recommendedTracks = [...trendingTracks].slice(8, 16);
+    trendingTracks = filterCleanTracks(parsed);
+    recommendedTracks = trendingTracks.slice(8, 16);
     popularArtists = buildArtistsFromTracks(trendingTracks);
+    activeQueue = [...trendingTracks];
 
     renderCatalogShelves();
   } catch {
@@ -1094,35 +1186,33 @@ async function fetchTrendingFeed() {
         trackName: 'Wonderwall',
         artistName: 'Oasis',
         collectionName: "(What's the Story) Morning Glory?",
-        artworkUrl100: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&h=300&fit=crop'
+        artworkUrl100: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&h=300&fit=crop',
+        trackExplicitness: 'notExplicit'
       },
       {
         trackName: 'Blinding Lights',
         artistName: 'The Weeknd',
         collectionName: 'After Hours',
-        artworkUrl100: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=300&h=300&fit=crop'
-      },
-      {
-        trackName: 'Stay',
-        artistName: 'The Kid LAROI & Justin Bieber',
-        collectionName: 'F*CK LOVE 3',
-        artworkUrl100: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&h=300&fit=crop'
+        artworkUrl100: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=300&h=300&fit=crop',
+        trackExplicitness: 'notExplicit'
       },
       {
         trackName: 'As It Was',
         artistName: 'Harry Styles',
         collectionName: "Harry's House",
-        artworkUrl100: 'https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=300&h=300&fit=crop'
+        artworkUrl100: 'https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=300&h=300&fit=crop',
+        trackExplicitness: 'notExplicit'
+      },
+      {
+        trackName: 'Fast Car',
+        artistName: 'Luke Combs',
+        collectionName: "Gettin' Old",
+        artworkUrl100: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
+        trackExplicitness: 'notExplicit'
       }
     ];
     recommendedTracks = [...trendingTracks];
-    popularArtists = [
-      {
-        name: 'Luke Combs',
-        subtitle: 'Nashville, TN',
-        artwork: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'
-      }
-    ];
+    popularArtists = buildArtistsFromTracks(trendingTracks);
     renderCatalogShelves();
   }
 }
@@ -1131,7 +1221,7 @@ function buildArtistsFromTracks(tracks) {
   const map = new Map();
   tracks.forEach((t) => {
     const baseArtist = t.artistName.split(',')[0].split('&')[0].trim();
-    if (!map.has(baseArtist) && map.size < 8) {
+    if (!map.has(baseArtist) && map.size < 10) {
       map.set(baseArtist, {
         name: baseArtist,
         subtitle: t.collectionName || 'Top Artist',
@@ -1151,10 +1241,11 @@ function renderCatalogShelves() {
 
 function renderSquareCardGrid(container, items) {
   container.innerHTML = '';
-  items.forEach((item) => {
+  items.forEach((item, idx) => {
     const liked = isTrackLiked(item);
     const card = document.createElement('div');
     card.className = 'media-card';
+    card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
     card.innerHTML = `
       <div class="cover-box">
         <img src="${item.artworkUrl100}" alt="${item.trackName}" />
@@ -1163,12 +1254,17 @@ function renderSquareCardGrid(container, items) {
         </button>
       </div>
       <div class="card-title">${item.trackName}</div>
-      <div class="card-subtitle">${item.artistName}</div>
+      <div class="card-subtitle hover:underline">${item.artistName}</div>
       <div class="card-meta">${item.collectionName || ''}</div>
     `;
 
     card.addEventListener('click', () => {
       playSong(item);
+    });
+
+    card.querySelector('.card-subtitle')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openArtistPage(item.artistName, item.artworkUrl100);
     });
 
     const likeBtn = card.querySelector('.card-like-badge');
@@ -1183,9 +1279,10 @@ function renderSquareCardGrid(container, items) {
 
 function renderArtistCircleGrid(container, artists) {
   container.innerHTML = '';
-  artists.forEach((artist) => {
+  artists.forEach((artist, idx) => {
     const card = document.createElement('div');
     card.className = 'media-card';
+    card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
     card.innerHTML = `
       <div class="artist-circle-wrap">
         <img src="${artist.artwork}" alt="${artist.name}" />
@@ -1195,9 +1292,7 @@ function renderArtistCircleGrid(container, artists) {
     `;
 
     card.addEventListener('click', () => {
-      searchInput.value = artist.name;
-      switchView('search');
-      searchSongs(artist.name, { showDropdown: false, updateView: true });
+      openArtistPage(artist.name, artist.artwork, artist.subtitle);
     });
 
     container.appendChild(card);
@@ -1212,14 +1307,14 @@ function renderRecentlyPlayed() {
         <div class="recent-placeholder-box"></div>
         <div class="recent-info">
           <div class="recent-title">No recent tracks</div>
-          <div class="recent-artist">Click any song to play</div>
+          <div class="recent-sub">Click any song to play</div>
         </div>
       </div>
     `;
     return;
   }
 
-  recentlyPlayed.slice(0, 5).forEach((item) => {
+  recentlyPlayed.slice(0, 6).forEach((item) => {
     const row = document.createElement('div');
     row.className = 'recent-item';
     row.innerHTML = `
@@ -1239,7 +1334,7 @@ function renderRecentlyPlayed() {
 function renderTrackRows(container, tracks) {
   container.innerHTML = '';
   if (!tracks.length) {
-    container.innerHTML = `<div class="empty-state-msg">No tracks here yet.</div>`;
+    container.innerHTML = `<div class="empty-state-msg">No non-explicit tracks here yet.</div>`;
     return;
   }
 
@@ -1252,7 +1347,7 @@ function renderTrackRows(container, tracks) {
       <img class="track-row-thumb" src="${item.artworkUrl100}" alt="${item.trackName}" />
       <div class="track-row-info">
         <div class="track-row-title">${item.trackName}</div>
-        <div class="track-row-artist">${item.artistName}</div>
+        <div class="track-row-artist hover:underline">${item.artistName}</div>
       </div>
       <div class="track-row-actions">
         <button type="button" class="row-icon-btn like-toggle ${liked ? 'liked' : ''}" title="Like">
@@ -1264,8 +1359,11 @@ function renderTrackRows(container, tracks) {
       </div>
     `;
 
-    row.addEventListener('click', () => {
-      playSong(item);
+    row.addEventListener('click', () => playSong(item));
+
+    row.querySelector('.track-row-artist')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openArtistPage(item.artistName, item.artworkUrl100);
     });
 
     row.querySelector('.like-toggle').addEventListener('click', (e) => {
@@ -1284,11 +1382,11 @@ function renderTrackRows(container, tracks) {
 }
 
 function renderLikedView() {
-  renderTrackRows(likedList, likedTracks);
+  renderTrackRows(likedList, filterCleanTracks(likedTracks));
 }
 
 function renderLibraryView() {
-  renderTrackRows(libraryList, libraryTracks);
+  renderTrackRows(libraryList, filterCleanTracks(libraryTracks));
 }
 
 function renderPlaylistsView() {
@@ -1311,11 +1409,8 @@ function renderPlaylistsView() {
     playlistsGrid.appendChild(card);
   });
 
-  if (activePlaylistId) {
-    renderPlaylistDetail();
-  } else {
-    playlistDetailContainer.innerHTML = '';
-  }
+  if (activePlaylistId) renderPlaylistDetail();
+  else playlistDetailContainer.innerHTML = '';
 }
 
 function renderPlaylistDetail() {
@@ -1325,7 +1420,7 @@ function renderPlaylistDetail() {
     return;
   }
   playlistDetailContainer.innerHTML = `<h2 class="mb-3 text-[18px] font-bold text-white">${pl.name}</h2><div id="activePlaylistTracks"></div>`;
-  renderTrackRows(document.querySelector('#activePlaylistTracks'), pl.tracks);
+  renderTrackRows(document.querySelector('#activePlaylistTracks'), filterCleanTracks(pl.tracks));
 }
 
 document.querySelector('#createPlaylistBtn').addEventListener('click', () => {
