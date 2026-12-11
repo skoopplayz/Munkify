@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Munkify</title>
+    <link rel="icon" type="image/png" href="munkify.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        corePlugins: {
+          preflight: false
+        },
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Geist', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Identity Services for OAuth -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body class="font-sans antialiased selection:bg-neutral-900 selection:text-white">
+    <div class="app-shell">
+      <!-- Left Sidebar (GitHub Outline Shadow + Drag Resizer) -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+          <!-- Top Bar: Sliders Left, Munkify Logo Right -->
+          <div class="brand-header">
+            <button
+              class="sliders-btn"
+              id="sidebarToggleBtn"
+              title="Settings"
+              aria-label="Settings"
+            >
+              <i data-lucide="sliders-horizontal"></i>
+            </button>
+            <div class="brand-logo" id="brandLogoHome" title="Back to Catalog">
+              <img
+                src="munkify.png"
+                alt="Munkify"
+                onerror="this.style.display='none'; document.getElementById('fallbackLogoMark').style.display='inline-flex';"
+              />
+              <span id="fallbackLogoMark" class="fallback-logo" style="display: none;">
+                <svg width="26" height="24" viewBox="0 0 28 24" fill="currentColor">
+                  <path d="M9.5 4.5a4.5 4.5 0 1 1-4.3 5.8A4.5 4.5 0 0 1 9.5 4.5zm11-2a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8zm-5.5 9a4.5 4.5 0 1 1-4.3 5.8 4.5 4.5 0 0 1 4.3-5.8z" />
+                </svg>
+                <span>Munkify</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Search Input + Floating Square Search Button -->
+          <div class="search-wrapper">
+            <div class="search-box">
+              <input
+                type="text"
+                id="searchInput"
+                class="search-input"
+                placeholder="Search songs or artists..."
+                aria-label="Search music"
+                autocomplete="off"
+              />
+              <button class="search-square-btn" id="searchClearBtn" title="Search">
+                <i data-lucide="search" id="searchIcon"></i>
+              </button>
+            </div>
+            <div class="search-dropdown" id="searchResults"></div>
+          </div>
+
+          <!-- Navigation Stack -->
+          <nav class="nav-menu">
+            <button class="nav-btn active" data-view="catalog" id="navCatalog">
+              <i data-lucide="layout-grid"></i>
+              <span>Catalog</span>
+            </button>
+            <button class="nav-btn" data-view="playlists" id="navPlaylists">
+              <i data-lucide="list-music"></i>
+              <span>Playlists</span>
+            </button>
+            <button class="nav-btn" data-view="library" id="navLibrary">
+              <i data-lucide="library"></i>
+              <span>Library</span>
+            </button>
+            <button class="nav-btn" data-view="liked" id="navLiked">
+              <i data-lucide="heart"></i>
+              <span>Liked</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Recently Played Section + Collapse Button -->
+        <div class="sidebar-middle">
+          <div class="recent-header">
+            <h4>Recently Played</h4>
+          </div>
+          <div class="recent-body">
+            <div class="recent-list" id="recentList"></div>
+            <button
+              class="recent-collapse-btn"
+              id="collapseSidebarBtn"
+              title="Collapse Sidebar"
+              aria-label="Collapse Sidebar"
+            >
+              <i data-lucide="panel-left-close"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Pill Google OAuth Button -->
+        <div class="sidebar-bottom">
+          <div id="authSignedOut">
+            <button class="google-oauth-btn" id="googleSignInBtn">
+              <svg class="google-g-icon" viewBox="0 0 24 24" width="22" height="22">
+                <defs>
+                  <linearGradient id="munkGoogleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#EA4335" />
+                    <stop offset="35%" stop-color="#FBBC05" />
+                    <stop offset="70%" stop-color="#34A853" />
+                    <stop offset="100%" stop-color="#4285F4" />
+                  </linearGradient>
+                </defs>
+                <path
+                  fill="url(#munkGoogleGrad)"
+                  d="M21.8 10.2h-9.6v3.9h5.5c-.24 1.28-.96 2.36-2.05 3.08v2.56h3.32c1.94-1.79 3.03-4.42 3.03-7.54 0-.7-.06-1.38-.2-2.06z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12.2 22c2.77 0 5.09-.92 6.79-2.49l-3.32-2.56c-.92.62-2.09.98-3.47.98-2.67 0-4.93-1.8-5.74-4.22H3.03v2.64C4.72 19.71 8.17 22 12.2 22z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M6.46 13.71a6.03 6.03 0 0 1 0-3.82V7.25H3.03a10.02 10.02 0 0 0 0 9.1l3.43-2.64z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12.2 5.77c1.51 0 2.86.52 3.93 1.54l2.95-2.95C17.28 2.7 14.96 1.8 12.2 1.8 8.17 1.8 4.72 4.09 3.03 7.25l3.43 2.64c.81-2.42 3.07-4.12 5.74-4.12z"
+                />
+              </svg>
+              <span>Sign in with Google</span>
+            </button>
+          </div>
+
+          <div id="authSignedIn" class="user-profile-pill" style="display: none;">
+            <img id="userAvatar" src="" alt="User" class="user-avatar" />
+            <div class="user-details">
+              <div id="userNameDisplay" class="user-name">User</div>
+              <div id="userEmailDisplay" class="user-email">user@gmail.com</div>
+            </div>
+            <button id="signOutBtn" class="sign-out-btn" title="Sign Out">
+              <i data-lucide="log-out"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Drag-to-Resize Handle -->
+        <div
+          class="sidebar-resizer"
+          id="sidebarResizer"
+          title="Drag to resize sidebar (Double-click to reset)"
+          role="separator"
+          aria-orientation="vertical"
+        ></div>
+      </aside>
+
+      <!-- Right Stage: Dark Canvas + Bottom White Player Dock -->
+      <div class="right-stage">
+        <main class="main-canvas" id="mainCanvas">
+          <!-- Catalog View -->
+          <div id="view-catalog" class="view-section active">
+            <header class="welcome-header">
+              <h1 id="welcomeHeading">Welcome, [User]</h1>
+            </header>
+
+            <section class="shelf-section">
+              <div class="shelf-header">
+                <h2>Trending</h2>
+              </div>
+              <div class="cards-grid" id="trendingGrid"></div>
+            </section>
+
+            <section class="shelf-section">
+              <div class="shelf-header">
+                <h2>Most Streamed Artists</h2>
+              </div>
+              <div class="artists-grid" id="artistsGrid"></div>
+            </section>
+
+            <section class="shelf-section">
+              <div class="shelf-header">
+                <h2>Recommended for You</h2>
+              </div>
+              <div class="cards-grid" id="recommendedGrid"></div>
+            </section>
+          </div>
+
+          <!-- Search Results View -->
+          <div id="view-search" class="view-section" style="display: none;">
+            <header class="welcome-header">
+              <h1 id="searchPageHeading">Search Results</h1>
+            </header>
+            <div class="track-table" id="searchFullList"></div>
+          </div>
+
+          <!-- Playlists View -->
+          <div id="view-playlists" class="view-section" style="display: none;">
+            <header class="welcome-header flex-between">
+              <h1>Playlists</h1>
+              <button class="primary-pill-btn" id="createPlaylistBtn">
+                <i data-lucide="plus"></i>
+                <span>New Playlist</span>
+              </button>
+            </header>
+            <div class="cards-grid" id="playlistsGrid"></div>
+            <div id="playlistDetailContainer" class="mt-6"></div>
+          </div>
+
+          <!-- Library View -->
+          <div id="view-library" class="view-section" style="display: none;">
+            <header class="welcome-header">
+              <h1>Your Library</h1>
+            </header>
+            <div class="track-table" id="libraryList"></div>
+          </div>
+
+          <!-- Liked View -->
+          <div id="view-liked" class="view-section" style="display: none;">
+            <header class="welcome-header">
+              <h1>Liked Songs</h1>
+            </header>
+            <div class="track-table" id="likedList"></div>
+          </div>
+
+          <!-- Settings View -->
+          <div id="view-settings" class="view-section" style="display: none;">
+            <header class="welcome-header flex-between">
+              <h1>Settings</h1>
+              <button class="primary-pill-btn" id="backFromSettingsBtn">
+                <i data-lucide="arrow-left"></i>
+                <span>Back to Catalog</span>
+              </button>
+            </header>
+
+            <div class="settings-panel">
+              <div class="settings-group">
+                <h3>Playback & Audio Engine</h3>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Audio Source Mode</div>
+                    <div class="setting-desc">Auto uses full YouTube streams with instant iTunes AAC fallback.</div>
+                  </div>
+                  <select id="settingAudioMode" class="setting-select">
+                    <option value="auto">Auto (Full Stream + Preview Fallback)</option>
+                    <option value="preview">Fast 30s iTunes Preview Only</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Repeat Current Track by Default</div>
+                    <div class="setting-desc">Automatically loop songs when they finish playing.</div>
+                  </div>
+                  <input type="checkbox" id="settingAutoLoop" class="setting-toggle" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Default Volume</div>
+                    <div class="setting-desc">Set starting playback volume percentage.</div>
+                  </div>
+                  <div class="setting-volume-wrap">
+                    <input type="range" id="settingDefaultVolume" min="0" max="100" value="100" />
+                    <span id="settingVolumeValue">100%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <h3>Catalog & Appearance</h3>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Catalog Stage Theme</div>
+                    <div class="setting-desc">Switch the dark stage background tone.</div>
+                  </div>
+                  <select id="settingStageTheme" class="setting-select">
+                    <option value="charcoal">Munkify Charcoal (#262626)</option>
+                    <option value="obsidian">Obsidian (#161616)</option>
+                    <option value="slate">Slate (#272c35)</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Show Album Subtitles on Cards</div>
+                    <div class="setting-desc">Display album names beneath track cards.</div>
+                  </div>
+                  <input type="checkbox" id="settingShowAlbums" class="setting-toggle" checked />
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <h3>Data & Storage</h3>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Clear Recently Played</div>
+                    <div class="setting-desc">Remove your recent listening history from the sidebar.</div>
+                  </div>
+                  <button class="secondary-outline-btn" id="settingsClearRecentBtn">Clear Recent</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Reset All Local Data</div>
+                    <div class="setting-desc">Clears saved profile, liked songs, library, and playlists.</div>
+                  </div>
+                  <button class="danger-outline-btn" id="settingsResetAllBtn">Reset All</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- White Bottom Player Dock -->
+        <footer class="bottom-player">
+          <!-- Left: Framed Album Art + Song - Artist / Album -->
+          <div class="player-left">
+            <div class="player-art">
+              <i data-lucide="music" id="musicIcon"></i>
+              <img src="" alt="Cover" id="albumCover" crossorigin="anonymous" style="display: none;" />
+            </div>
+            <div class="player-meta">
+              <div class="player-title-row">
+                <span class="player-title" id="trackTitle">Not Playing</span>
+                <span class="player-dash"> - </span>
+                <span class="player-artist" id="artistName">Select a song</span>
+              </div>
+              <div class="player-album" id="albumName">Munkify</div>
+            </div>
+          </div>
+
+          <!-- Center: Transport + Scrub Bar + Time -->
+          <div class="player-center">
+            <div class="transport-row">
+              <button class="transport-btn" id="prevBtn" title="Previous / Rewind 10s">
+                <i data-lucide="skip-back"></i>
+              </button>
+              <button class="play-circle-btn" id="playPauseBtn" title="Play / Pause">
+                <i data-lucide="play"></i>
+              </button>
+              <button class="transport-btn" id="nextBtn" title="Next / Forward 10s">
+                <i data-lucide="skip-forward"></i>
+              </button>
+            </div>
+            <div class="progress-row">
+              <div class="seekbar" id="seekbar">
+                <div class="seekbar-fill" id="progress"></div>
+              </div>
+              <span class="time-label" id="currentTime">0:00</span>
+            </div>
+          </div>
+
+          <!-- Right: Volume Row + Loop & Library Square Buttons -->
+          <div class="player-right">
+            <div class="volume-control">
+              <button class="volume-icon-btn" id="volumeBtn" title="Mute / Unmute">
+                <i data-lucide="volume-2"></i>
+              </button>
+              <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" />
+            </div>
+            <div class="utility-icons">
+              <button class="player-action-btn" id="loopToggle" title="Toggle Repeat">
+                <i data-lucide="repeat-2"></i>
+              </button>
+              <button class="player-action-btn" id="queueBtn" title="View Library">
+                <i data-lucide="library"></i>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Google OAuth / Profile Modal -->
+    <div class="modal-backdrop" id="oauthModal" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-top">
+          <h3>Sign in to Munkify</h3>
+          <button class="sliders-btn" id="closeOauthModal"><i data-lucide="x"></i></button>
+        </div>
+        <p class="modal-desc">
+          Connect your Google Account to personalize your greeting, sync liked songs, and save playlists.
+        </p>
+        <div id="g_id_signin_container" class="google-gsi-slot"></div>
+        <div class="divider-text"><span>or continue with quick profile</span></div>
+        <form id="quickAuthForm" class="quick-auth-form">
+          <input type="text" id="authNameInput" placeholder="Your Name" required />
+          <input type="email" id="authEmailInput" placeholder="Email (optional)" />
+          <button type="submit" class="primary-pill-btn full-width">Continue</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Off-screen Audio Engines (YouTube + HTML5 Fallback Audio) -->
+    <div id="ytPlayerWrap" aria-hidden="true">
+      <div id="ytPlayer"></div>
+    </div>
+    <audio id="fallbackAudio" crossorigin="anonymous" preload="auto"></audio>
+
+    <script src="app.js"></script>
+  </body>
+</html>
