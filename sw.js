@@ -1,4 +1,4 @@
-const CACHE_NAME = "munkify-pwa-v5";
+const CACHE_NAME = "munkify-pwa-v2";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
