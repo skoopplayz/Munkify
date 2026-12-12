@@ -14,7 +14,15 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|styles\\.css|music-engine\\.js|app\\.js|sw\\.js|manifest\\.webmanifest|munkify\\.png|favicon\\.png|apple-touch-icon\\.png|favicon\\.ico).*)",
+      "source": "/mobile",
+      "destination": "/mobile/index.html"
+    },
+    {
+      "source": "/mobile/",
+      "destination": "/mobile/index.html"
+    },
+    {
+      "source": "/((?!api/|mobile/|styles\\.css|music-engine\\.js|app\\.js|sw\\.js|manifest\\.webmanifest|munkify\\.png|favicon\\.png|apple-touch-icon\\.png|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]

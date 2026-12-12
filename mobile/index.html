@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Munkify Mobile</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#141517" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Munkify" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/mobile/mobile.css" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="dark-mode" data-stage="charcoal">
+    <div class="sp-app" id="spApp">
+      <!-- Scrollable Viewport -->
+      <main class="sp-scroll" id="spScroll">
+        <!-- HOME TAB -->
+        <section class="sp-view active" id="viewHome" data-tab="home">
+          <header class="sp-home-header">
+            <div class="sp-header-left">
+              <button
+                type="button"
+                class="sp-avatar-btn"
+                id="homeSettingsBtn"
+                aria-label="Open Settings"
+                title="Settings"
+              >
+                <i data-lucide="sliders-horizontal"></i>
+              </button>
+              <div class="sp-chip-row" role="tablist" aria-label="Home filters">
+                <button type="button" class="sp-pill active" data-home-filter="all">All</button>
+                <button type="button" class="sp-pill" data-home-filter="music">Music</button>
+                <button type="button" class="sp-pill" data-home-filter="playlists">Playlists</button>
+                <button type="button" class="sp-pill" data-home-filter="liked">Liked</button>
+              </div>
+            </div>
+            <img src="/munkify.png" alt="Munkify" class="sp-wordmark" id="homeLogoBtn" />
+          </header>
+
+          <!-- Compact Install Banner (when not installed/dismissed) -->
+          <div class="sp-install-card" id="mInstallBanner" style="display: none;">
+            <img src="/apple-touch-icon.png" alt="Munkify icon" class="sp-install-icon" />
+            <div class="sp-install-copy">
+              <strong>Get the Munkify app</strong>
+              <span id="mInstallDesc">Add to Home Screen for full-screen playback.</span>
+            </div>
+            <button type="button" class="sp-btn-inverted sp-btn-sm" id="mInstallBtn">Install</button>
+            <button type="button" class="sp-icon-plain" id="mInstallDismiss" aria-label="Dismiss">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <!-- Spotify 2-column quick-access grid -->
+          <div class="sp-quick-grid" id="homeQuickGrid"></div>
+
+          <!-- Filtered / Dynamic Shelves -->
+          <div id="homeShelvesContainer"></div>
+        </section>
+
+        <!-- SEARCH TAB -->
+        <section class="sp-view" id="viewSearch" data-tab="search" hidden>
+          <header class="sp-search-sticky">
+            <div class="sp-top-title-row">
+              <h1>Search</h1>
+              <span class="sp-status-tag" id="mFilterBadge">Clean</span>
+            </div>
+            <div class="sp-search-field">
+              <i data-lucide="search" class="sp-search-lead"></i>
+              <input
+                type="search"
+                id="mSearchInput"
+                placeholder="What do you want to listen to?"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+              <button
+                type="button"
+                class="sp-icon-plain"
+                id="mSearchClear"
+                aria-label="Clear search"
+                style="display: none;"
+              >
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+          </header>
+
+          <div id="mRecentSearchesWrap" style="display: none;">
+            <div class="sp-section-head">
+              <h2>Recent searches</h2>
+              <button type="button" class="sp-text-btn" id="mClearSearchesBtn">Clear</button>
+            </div>
+            <div class="sp-track-list" id="mRecentSearchesList"></div>
+          </div>
+
+          <div id="mSearchResultsWrap" style="display: none;">
+            <div class="sp-section-head">
+              <h2 id="mSearchResultsTitle">Results</h2>
+            </div>
+            <div class="sp-track-list" id="mSearchResultsList"></div>
+          </div>
+
+          <div id="mBrowseWrap">
+            <div class="sp-section-head">
+              <h2>Browse all</h2>
+            </div>
+            <div class="sp-browse-grid" id="mBrowseGrid"></div>
+          </div>
+        </section>
+
+        <!-- YOUR LIBRARY TAB -->
+        <section class="sp-view" id="viewLibrary" data-tab="library" hidden>
+          <header class="sp-lib-header">
+            <div class="sp-top-title-row">
+              <div class="sp-lib-title-left">
+                <button
+                  type="button"
+                  class="sp-avatar-btn"
+                  id="libSettingsBtn"
+                  aria-label="Settings"
+                >
+                  <i data-lucide="sliders-horizontal"></i>
+                </button>
+                <h1>Your Library</h1>
+              </div>
+              <div class="sp-lib-actions">
+                <button
+                  type="button"
+                  class="sp-icon-btn"
+                  id="mLibSearchToggle"
+                  aria-label="Filter library"
+                >
+                  <i data-lucide="search"></i>
+                </button>
+                <button
+                  type="button"
+                  class="sp-icon-btn"
+                  id="mLibCreateMenuBtn"
+                  aria-label="Create or import playlist"
+                >
+                  <i data-lucide="plus"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="sp-search-field" id="mLibFilterBox" style="display: none; margin-top: 10px;">
+              <i data-lucide="search" class="sp-search-lead"></i>
+              <input
+                type="search"
+                id="mLibFilterInput"
+                placeholder="Find in Your Library"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="sp-chip-row sp-lib-chips" role="tablist" aria-label="Library filters">
+              <button type="button" class="sp-pill active" data-lib-filter="all">All</button>
+              <button type="button" class="sp-pill" data-lib-filter="playlists">Playlists</button>
+              <button type="button" class="sp-pill" data-lib-filter="liked">Liked</button>
+              <button type="button" class="sp-pill" data-lib-filter="artists">Artists</button>
+            </div>
+
+            <div class="sp-lib-toolbar">
+              <button type="button" class="sp-sort-btn" id="mLibSortBtn">
+                <i data-lucide="arrow-up-down"></i>
+                <span id="mLibSortLabel">Recents</span>
+              </button>
+              <button
+                type="button"
+                class="sp-icon-plain"
+                id="mLibLayoutBtn"
+                aria-label="Toggle grid or list layout"
+              >
+                <i data-lucide="layout-grid" id="mLibLayoutIcon"></i>
+              </button>
+            </div>
+          </header>
+
+          <div id="mLibraryBody"></div>
+        </section>
+
+        <!-- PLAYLIST / LIKED DETAIL SCREEN -->
+        <section class="sp-view" id="viewCollection" data-tab="collection" hidden>
+          <div class="sp-detail-topbar">
+            <button type="button" class="sp-icon-btn" id="mCollectionBackBtn" aria-label="Back">
+              <i data-lucide="arrow-left"></i>
+            </button>
+            <span class="sp-detail-kicker" id="mCollectionKicker">PLAYLIST</span>
+            <button
+              type="button"
+              class="sp-icon-btn"
+              id="mCollectionMoreBtn"
+              aria-label="Collection options"
+            >
+              <i data-lucide="more-horizontal"></i>
+            </button>
+          </div>
+          <div id="mCollectionHero" class="sp-collection-hero"></div>
+          <div class="sp-collection-controls" id="mCollectionControls"></div>
+          <div class="sp-track-list" id="mCollectionTracks"></div>
+        </section>
+
+        <!-- ARTIST DETAIL SCREEN -->
+        <section class="sp-view" id="viewArtist" data-tab="artist" hidden>
+          <div class="sp-detail-topbar">
+            <button type="button" class="sp-icon-btn" id="mArtistBackBtn" aria-label="Back">
+              <i data-lucide="arrow-left"></i>
+            </button>
+            <span class="sp-detail-kicker">ARTIST</span>
+            <button type="button" class="sp-icon-btn" id="mArtistMoreBtn" aria-label="Artist options">
+              <i data-lucide="more-horizontal"></i>
+            </button>
+          </div>
+          <div id="mArtistHero" class="sp-artist-hero"></div>
+          <div class="sp-section-head">
+            <h2>Popular</h2>
+          </div>
+          <div class="sp-track-list" id="mArtistTracks"></div>
+          <div class="sp-section-head" style="margin-top: 22px;">
+            <h2>Releases</h2>
+          </div>
+          <div class="sp-hscroll" id="mArtistReleases"></div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section class="sp-view" id="viewSettings" data-tab="settings" hidden>
+          <header class="sp-detail-topbar">
+            <button type="button" class="sp-icon-btn" id="mSettingsBackBtn" aria-label="Back">
+              <i data-lucide="arrow-left"></i>
+            </button>
+            <span class="sp-detail-kicker">SETTINGS</span>
+            <span style="width: 38px;" aria-hidden="true"></span>
+          </header>
+
+          <div class="sp-settings-list">
+            <div class="sp-settings-card">
+              <h3>Playback &amp; Explicit Filter</h3>
+              <label class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Non-Explicit Filter</strong>
+                  <span>Block explicit tracks across search, shelves, and imports.</span>
+                </div>
+                <span class="sp-checkbox">
+                  <input type="checkbox" id="mSettingCleanOnly" checked />
+                  <span class="sp-checkbox-box"><i data-lucide="check"></i></span>
+                </span>
+              </label>
+
+              <label class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Repeat Track by Default</strong>
+                  <span>Loop the active track automatically when it finishes.</span>
+                </div>
+                <span class="sp-checkbox">
+                  <input type="checkbox" id="mSettingAutoLoop" />
+                  <span class="sp-checkbox-box"><i data-lucide="check"></i></span>
+                </span>
+              </label>
+
+              <div class="sp-setting-row sp-setting-stack">
+                <div class="sp-setting-stack-top">
+                  <strong>Default Volume</strong>
+                  <span class="sp-vol-badge" id="mSettingVolLabel">85%</span>
+                </div>
+                <input
+                  type="range"
+                  id="mSettingVolume"
+                  class="sp-range"
+                  min="0"
+                  max="100"
+                  value="85"
+                />
+              </div>
+            </div>
+
+            <div class="sp-settings-card">
+              <h3>Appearance &amp; Layout</h3>
+              <label class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Dark mode</strong>
+                  <span>Use high-contrast dark surfaces across Munkify.</span>
+                </div>
+                <span class="sp-switch">
+                  <input type="checkbox" id="mSettingDarkMode" checked />
+                  <span class="sp-switch-track"><span class="sp-switch-thumb"></span></span>
+                </span>
+              </label>
+
+              <div class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Main Canvas Background</strong>
+                  <span>Switch the stage surface tone.</span>
+                </div>
+                <select id="mSettingStageTheme" class="sp-select">
+                  <option value="charcoal">Charcoal</option>
+                  <option value="mist">Soft Mist (#e8eae9)</option>
+                  <option value="obsidian">Obsidian</option>
+                  <option value="slate">Slate</option>
+                </select>
+              </div>
+
+              <div class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Desktop Layout</strong>
+                  <span>Switch to the full sidebar desktop interface.</span>
+                </div>
+                <button type="button" class="sp-btn-outline sp-btn-sm" id="mSwitchDesktopBtn">
+                  Desktop View
+                </button>
+              </div>
+            </div>
+
+            <div class="sp-settings-card">
+              <h3>Saved Caches &amp; Data</h3>
+              <div class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Export All Saved Caches</strong>
+                  <span>Download playlists, liked songs, history, and YouTube cache.</span>
+                </div>
+                <button type="button" class="sp-btn-outline sp-btn-sm" id="mExportCacheBtn">
+                  Export
+                </button>
+              </div>
+              <div class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Upload Cache Backup</strong>
+                  <span>Restore a saved Munkify JSON backup file.</span>
+                </div>
+                <input
+                  type="file"
+                  id="mImportCacheInput"
+                  accept="application/json,.json"
+                  style="display: none;"
+                />
+                <button type="button" class="sp-btn-outline sp-btn-sm" id="mImportCacheBtn">
+                  Upload
+                </button>
+              </div>
+              <div class="sp-setting-row">
+                <div class="sp-setting-copy">
+                  <strong>Reset Local Data</strong>
+                  <span>Clear liked songs, playlists, recent tracks, and settings.</span>
+                </div>
+                <button type="button" class="sp-btn-danger sp-btn-sm" id="mResetAllBtn">
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Floating Spotify-Style Mini-Player Bar (swipe left/right to skip, tap to expand) -->
+      <div
+        class="sp-mini-player"
+        id="mMiniPlayer"
+        role="region"
+        aria-label="Mini player"
+        style="display: none;"
+      >
+        <div class="sp-mini-inner" id="mMiniInner">
+          <img src="/munkify.png" alt="" class="sp-mini-art" id="mMiniArt" />
+          <div class="sp-mini-meta" id="mMiniOpenTap">
+            <div class="sp-mini-title" id="mMiniTitle">Not Playing</div>
+            <div class="sp-mini-artist" id="mMiniArtist">Select a track</div>
+          </div>
+          <button
+            type="button"
+            class="sp-icon-plain sp-mini-like"
+            id="mMiniLikeBtn"
+            aria-label="Save to Liked"
+          >
+            <i data-lucide="heart"></i>
+          </button>
+          <button
+            type="button"
+            class="sp-mini-play"
+            id="mMiniPlayBtn"
+            aria-label="Play or pause"
+          >
+            <i data-lucide="play"></i>
+          </button>
+        </div>
+        <div class="sp-mini-bar">
+          <div class="sp-mini-bar-fill" id="mMiniProgressFill"></div>
+        </div>
+      </div>
+
+      <!-- Fixed Translucent Spotify Bottom Tab Bar -->
+      <nav class="sp-tabbar" aria-label="Primary navigation">
+        <button type="button" class="sp-tab active" data-tab="home">
+          <i data-lucide="home"></i>
+          <span>Home</span>
+        </button>
+        <button type="button" class="sp-tab" data-tab="search">
+          <i data-lucide="search"></i>
+          <span>Search</span>
+        </button>
+        <button type="button" class="sp-tab" data-tab="library">
+          <i data-lucide="library"></i>
+          <span>Your Library</span>
+        </button>
+        <button type="button" class="sp-tab" data-tab="settings">
+          <i data-lucide="sliders-horizontal"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Full-Screen Swipe-Down Now Playing Sheet (Spotify Mobile UX) -->
+    <div class="sp-np-sheet" id="mNowPlaying" aria-hidden="true">
+      <div class="sp-np-handle-area" id="mNpDragArea">
+        <div class="sp-np-grabber"></div>
+        <div class="sp-np-topbar">
+          <button type="button" class="sp-icon-btn" id="mNpCloseBtn" aria-label="Minimize player">
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="sp-np-context">
+            <span class="sp-np-kicker">PLAYING FROM</span>
+            <strong id="mNpContextLabel">Munkify</strong>
+          </div>
+          <button type="button" class="sp-icon-btn" id="mNpMoreBtn" aria-label="Track options">
+            <i data-lucide="more-horizontal"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Swipe left/right on artwork to change track -->
+      <div class="sp-np-art-stage" id="mNpArtStage">
+        <div class="sp-np-art-card" id="mNpArtCard">
+          <img src="/munkify.png" alt="Album cover" id="mNpArtImg" />
+        </div>
+      </div>
+
+      <div class="sp-np-track-row">
+        <div class="sp-np-meta">
+          <h2 id="mNpTitle">Not Playing</h2>
+          <button type="button" class="sp-np-artist" id="mNpArtistBtn">Select a song</button>
+        </div>
+        <button type="button" class="sp-icon-btn sp-np-like" id="mNpLikeBtn" aria-label="Like track">
+          <i data-lucide="heart"></i>
+        </button>
+      </div>
+
+      <!-- Touch Scrub Bar -->
+      <div class="sp-np-scrub-wrap">
+        <input
+          type="range"
+          id="mNpScrub"
+          class="sp-range sp-np-scrub"
+          min="0"
+          max="1000"
+          value="0"
+          aria-label="Seek track"
+        />
+        <div class="sp-np-times">
+          <span id="mNpCurrentTime">0:00</span>
+          <span id="mNpDuration">0:00</span>
+        </div>
+      </div>
+
+      <!-- Spotify Transport Row -->
+      <div class="sp-np-transport">
+        <button
+          type="button"
+          class="sp-np-ctrl"
+          id="mNpShuffleBtn"
+          aria-label="Toggle shuffle"
+        >
+          <i data-lucide="shuffle"></i>
+        </button>
+        <button
+          type="button"
+          class="sp-np-ctrl sp-np-skip"
+          id="mNpPrevBtn"
+          aria-label="Previous track"
+        >
+          <i data-lucide="skip-back"></i>
+        </button>
+        <button
+          type="button"
+          class="sp-np-play"
+          id="mNpPlayBtn"
+          aria-label="Play or pause"
+        >
+          <i data-lucide="play"></i>
+        </button>
+        <button
+          type="button"
+          class="sp-np-ctrl sp-np-skip"
+          id="mNpNextBtn"
+          aria-label="Next track"
+        >
+          <i data-lucide="skip-forward"></i>
+        </button>
+        <button
+          type="button"
+          class="sp-np-ctrl"
+          id="mNpRepeatBtn"
+          aria-label="Toggle repeat"
+        >
+          <i data-lucide="repeat-2"></i>
+        </button>
+      </div>
+
+      <!-- Bottom Utility Actions -->
+      <div class="sp-np-footer">
+        <button type="button" class="sp-icon-plain" id="mNpAddPlBtn" aria-label="Add to playlist">
+          <i data-lucide="list-plus"></i>
+        </button>
+        <span class="sp-np-source-tag">YouTube Audio</span>
+        <button type="button" class="sp-icon-plain" id="mNpQueueBtn" aria-label="Open Up Next queue">
+          <i data-lucide="list-music"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reusable Slide-Up Bottom Sheet (Actions / Queue / Playlist Picker / Spotify Import) -->
+    <div class="sp-sheet-backdrop" id="mSheetBackdrop" hidden>
+      <div class="sp-sheet" id="mSheet" role="dialog" aria-modal="true">
+        <div class="sp-sheet-grabber"></div>
+        <div id="mSheetContent"></div>
+      </div>
+    </div>
+
+    <!-- Hidden YouTube IFrame Player Host -->
+    <div id="ytPlayer" aria-hidden="true"></div>
+
+    <script src="/music-engine.js"></script>
+    <script src="/mobile/mobile-core.js"></script>
+    <script src="/mobile/mobile-views.js"></script>
+    <script src="/mobile/mobile-player.js"></script>
+    <script src="/mobile/mobile-screens.js"></script>
+    <script src="/mobile/mobile-actions.js"></script>
+    <script src="/mobile/mobile.js"></script>
+  </body>
+</html>
