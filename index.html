@@ -22,8 +22,6 @@
     <link rel="stylesheet" href="/styles.css" />
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Supabase JS v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
   <body class="dark-mode font-sans antialiased">
     <div class="app-shell">
@@ -110,27 +108,6 @@
           </div>
         </div>
 
-        <!-- Account / Supabase Sync -->
-        <div class="sidebar-bottom-box">
-          <div id="authSignedOut" class="w-full flex justify-center">
-            <button type="button" class="profile-setup-btn" id="profileSetupBtn">
-              <i data-lucide="user-round-plus"></i>
-              <span>Sign in / Sync</span>
-            </button>
-          </div>
-
-          <div id="authSignedIn" class="user-profile-pill w-full" style="display: none;">
-            <img id="userAvatar" src="" alt="User" class="user-avatar" />
-            <div class="user-details">
-              <div id="userNameDisplay" class="user-name">User</div>
-              <div id="userEmailDisplay" class="user-email">user@gmail.com</div>
-            </div>
-            <button type="button" id="signOutBtn" class="sign-out-btn" title="Sign Out" aria-label="Sign Out">
-              <i data-lucide="log-out"></i>
-            </button>
-          </div>
-        </div>
-
         <!-- Drag-to-Resize Handle -->
         <div
           class="sidebar-resizer"
@@ -145,9 +122,7 @@
       <div class="right-stage">
         <!-- Mobile Top Bar (Spotify Mobile style, visible only on mobile viewports) -->
         <header class="mobile-topbar" id="mobileTopbar">
-          <button type="button" class="mobile-avatar-btn" id="mobileProfileBtn" title="Account" aria-label="Account">
-            <i data-lucide="user"></i>
-          </button>
+          <span style="width: 36px; height: 36px; flex-shrink: 0;" aria-hidden="true"></span>
           <div class="mobile-brand" id="mobileBrandHome">
             <img src="/munkify.png" alt="Munkify" />
           </div>
@@ -225,7 +200,7 @@
           <div id="view-search" class="view-section" style="display: none;">
             <header class="welcome-header flex-between">
               <h1 id="searchPageHeading">Search</h1>
-              <span class="clean-badge">Non-Explicit Filter Active</span>
+              <span class="clean-badge" id="explicitFilterBadge">Non-Explicit Filter Active</span>
             </header>
             <div class="mobile-search-bar">
               <div class="search-box">
@@ -308,11 +283,11 @@
                 <h3>Playback &amp; Clean Filter</h3>
                 <div class="setting-row">
                   <div class="setting-copy">
-                    <div class="setting-title">Strict Non-Explicit Filter</div>
+                    <div class="setting-title">Non-Explicit Filter</div>
                     <div class="setting-desc">Automatically blocks explicit songs across search, artists, and shelves.</div>
                   </div>
-                  <label class="design-checkbox is-locked" aria-label="Strict Non-Explicit Filter">
-                    <input type="checkbox" id="settingCleanOnly" checked disabled />
+                  <label class="design-checkbox" aria-label="Non-Explicit Filter">
+                    <input type="checkbox" id="settingCleanOnly" checked />
                     <span class="design-checkbox-box">
                       <i data-lucide="check"></i>
                     </span>
@@ -390,14 +365,7 @@
               </div>
 
               <div class="settings-group">
-                <h3>Data, Caches &amp; Cloud Sync</h3>
-                <div class="setting-row">
-                  <div class="setting-copy">
-                    <div class="setting-title">Supabase Account &amp; Cloud Sync</div>
-                    <div class="setting-desc" id="supabaseStatusDesc">Connect your Supabase project to sync accounts, library, liked songs, and playlists.</div>
-                  </div>
-                  <button type="button" class="secondary-outline-btn" id="settingsSupabaseBtn">Manage Account</button>
-                </div>
+                <h3>Data &amp; Caches</h3>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Export All Saved Caches</div>
@@ -425,7 +393,7 @@
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Reset All Local Data</div>
-                    <div class="setting-desc">Clears saved profile, liked songs, playlists, and settings.</div>
+                    <div class="setting-desc">Clears saved liked songs, playlists, recent tracks, and settings.</div>
                   </div>
                   <button type="button" class="danger-outline-btn" id="settingsResetAllBtn">Reset All</button>
                 </div>
@@ -535,37 +503,6 @@
     <!-- Hidden YouTube IFrame Player Host -->
     <div id="ytPlayer" aria-hidden="true"></div>
 
-    <!-- Account & Supabase Sync Modal -->
-    <div class="modal-backdrop" id="oauthModal" style="display: none;">
-      <div class="modal-card account-modal-card">
-        <div class="modal-top">
-          <div>
-            <div class="modal-eyebrow">ACCOUNTS &amp; CLOUD SYNC</div>
-            <h3>Supabase Account</h3>
-          </div>
-          <button type="button" class="sliders-btn" id="closeOauthModal" aria-label="Close"><i data-lucide="x"></i></button>
-        </div>
-        <p class="modal-desc">Sign in or create an account with Supabase to sync your library, liked songs, playlists, and settings across devices.</p>
-
-        <div class="sb-config-box">
-          <input type="url" id="sbUrlInput" placeholder="Supabase Project URL (https://xxx.supabase.co)" />
-          <input type="text" id="sbAnonKeyInput" placeholder="Supabase Anon Public Key" />
-          <button type="button" class="sb-save-btn" id="sbSaveConfigBtn">Save Supabase Connection</button>
-        </div>
-
-        <form id="quickAuthForm" class="quick-auth-form">
-          <input type="text" id="authNameInput" placeholder="Display Name (for Sign Up)" />
-          <input type="email" id="authEmailInput" placeholder="Email address" required />
-          <input type="password" id="authPasswordInput" placeholder="Password (min 6 chars)" required />
-          <div class="sb-auth-actions">
-            <button type="submit" class="primary-pill-btn full-width" data-auth-mode="signin" id="sbSignInBtn">Sign In</button>
-            <button type="button" class="sb-save-btn full-width" id="sbSignUpBtn">Create Account</button>
-          </div>
-        </form>
-        <div class="playlist-picker-status" id="authStatusMsg" role="status" aria-live="polite"></div>
-      </div>
-    </div>
-
     <!-- Spotify Playlist Import Modal -->
     <div class="modal-backdrop" id="spotifyImportModal" style="display: none;" aria-hidden="true">
       <section class="modal-card playlist-picker-card" role="dialog" aria-modal="true" aria-labelledby="spotifyImportTitle">
@@ -576,7 +513,7 @@
           </div>
           <button type="button" class="sliders-btn" id="closeSpotifyImportBtn" aria-label="Close"><i data-lucide="x"></i></button>
         </div>
-        <p class="modal-desc">Paste a public Spotify playlist URL or URI to import its non-explicit tracks into your playlists and library.</p>
+        <p class="modal-desc">Paste a public Spotify playlist URL or URI to import its tracks into your playlists and library.</p>
         <form id="spotifyImportForm" class="quick-auth-form">
           <input
             type="text"
@@ -715,9 +652,8 @@
     <!-- Custom Sidebar-Styled Right-Click Context Menu -->
     <div class="context-menu" id="contextMenu" role="menu" aria-hidden="true" style="display: none;"></div>
 
-    <!-- Music Engine + Supabase Sync + Munkify App -->
+    <!-- Music Engine + Munkify App -->
     <script src="/music-engine.js"></script>
-    <script src="/supabase-sync.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

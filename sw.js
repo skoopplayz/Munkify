@@ -1,10 +1,9 @@
-const CACHE_NAME = "munkify-pwa-v1";
+const CACHE_NAME = "munkify-pwa-v2";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
   "/styles.css",
   "/music-engine.js",
-  "/supabase-sync.js",
   "/app.js",
   "/favicon.png",
   "/apple-touch-icon.png",
