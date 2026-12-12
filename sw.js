@@ -1,17 +1,7 @@
-const CACHE_NAME = "munkify-pwa-v4";
+const CACHE_NAME = "munkify-pwa-v5";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
-  "/mobile/",
-  "/mobile/index.html",
-  "/mobile/mobile.css",
-  "/mobile/mobile-fixes.css",
-  "/mobile/mobile-core.js",
-  "/mobile/mobile-views.js",
-  "/mobile/mobile-player.js",
-  "/mobile/mobile-screens.js",
-  "/mobile/mobile-actions.js",
-  "/mobile/mobile.js",
   "/styles.css",
   "/music-engine.js",
   "/app.js",

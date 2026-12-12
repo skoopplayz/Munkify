@@ -22,26 +22,6 @@
     <link rel="stylesheet" href="/styles.css" />
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-      (function () {
-        try {
-          var p = new URLSearchParams(window.location.search);
-          if (p.get('mobile') === '1') {
-            localStorage.removeItem('munkify_force_desktop');
-            window.location.replace('/mobile/');
-            return;
-          }
-          if (p.get('desktop') === '1') {
-            localStorage.setItem('munkify_force_desktop', '1');
-            return;
-          }
-          var isPhone = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent || '');
-          if (isPhone && window.innerWidth <= 768 && localStorage.getItem('munkify_force_desktop') !== '1') {
-            window.location.replace('/mobile/');
-          }
-        } catch (e) {}
-      })();
-    </script>
   </head>
   <body class="dark-mode font-sans antialiased">
     <div class="app-shell">
@@ -381,13 +361,6 @@
                     <div class="setting-desc">Install Munkify as a standalone desktop or mobile app.</div>
                   </div>
                   <button type="button" class="secondary-outline-btn" id="settingsInstallAppBtn">Install App</button>
-                </div>
-                <div class="setting-row">
-                  <div class="setting-copy">
-                    <div class="setting-title">Mobile App View</div>
-                    <div class="setting-desc">Launch the dedicated Spotify-style phone interface at /mobile/.</div>
-                  </div>
-                  <a href="/mobile/?mobile=1" class="secondary-outline-btn" style="text-decoration: none;">Open Mobile App</a>
                 </div>
               </div>
 
