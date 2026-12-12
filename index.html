@@ -35,7 +35,8 @@
             localStorage.setItem('munkify_force_desktop', '1');
             return;
           }
-          if (window.innerWidth <= 768 && localStorage.getItem('munkify_force_desktop') !== '1') {
+          var isPhone = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent || '');
+          if (isPhone && window.innerWidth <= 768 && localStorage.getItem('munkify_force_desktop') !== '1') {
             window.location.replace('/mobile/');
           }
         } catch (e) {}

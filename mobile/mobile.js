@@ -66,6 +66,9 @@
     const vol = Number(state.settings.defaultVolume ?? 85);
     $('#mSettingVolume').value = vol;
     $('#mSettingVolLabel').textContent = `${vol}%`;
+    if (engine && engine.audio) engine.audio.loop = Boolean(state.settings.autoLoop);
+    $('#mNpRepeatBtn').classList.toggle('is-active', Boolean(state.settings.autoLoop));
+    $('#mNpShuffleBtn').classList.toggle('is-active', Boolean(state.shuffle));
   }
 
   function setTab(tab) {
@@ -103,8 +106,11 @@
       const row = document.createElement('div');
       row.className = 'sp-track-row';
       row.innerHTML = `
-        <img src="${C.esc(t.artworkUrl100)}" alt="" loading="lazy" />
-        <div class="sp-track-meta"><strong>${C.esc(t.trackName)}</strong><span>${C.esc(t.artistName)}</span></div>
+        <img class="sp-track-art" src="${C.esc(t.artworkUrl100)}" alt="" loading="lazy" />
+        <div class="sp-track-meta">
+          <strong class="sp-track-title">${C.esc(t.trackName)}</strong>
+          <span class="sp-track-sub">${C.esc(t.artistName)}</span>
+        </div>
         <button type="button" class="sp-icon-plain" data-more aria-label="Options"><i data-lucide="more-vertical"></i></button>
       `;
       row.onclick = (e) => {
@@ -122,11 +128,14 @@
   function playTrack(track, queue, label, idx) {
     if (!engine || !track) return;
     const list = (queue && queue.length ? queue : [track]).filter(allowTrack);
-    const startIdx = typeof idx === 'number' ? idx : Math.max(0, list.findIndex((x) => x.id === track.id));
+    if (!list.length) return;
+    const startIdx =
+      typeof idx === 'number' && idx >= 0 && idx < list.length
+        ? idx
+        : Math.max(0, list.findIndex((x) => x.id === track.id));
     state.contextLabel = label || 'Munkify';
-    engine.setQueue(list, startIdx);
-    engine.playAt(startIdx);
-    syncPlayer();
+    engine.setQueue(list, startIdx, true);
+    syncPlayer(engine.getState());
   }
 
   function renderHome() {
@@ -172,7 +181,7 @@
       const el = document.createElement('button');
       el.type = 'button';
       el.className = state.libGrid ? 'sp-card' : 'sp-track-row';
-      el.innerHTML = `<img src="${C.esc(it.art)}" alt="" class="${it.circle ? 'is-circle' : ''}" /><div class="sp-track-meta"><strong>${C.esc(it.title)}</strong><span>${C.esc(it.sub)}</span></div>`;
+      el.innerHTML = `<img class="sp-track-art ${it.circle ? 'is-circle' : ''}" src="${C.esc(it.art)}" alt="" /><div class="sp-track-meta"><strong class="sp-track-title">${C.esc(it.title)}</strong><span class="sp-track-sub">${C.esc(it.sub)}</span></div>`;
       el.onclick = it.fn;
       host.appendChild(el);
     });
@@ -195,7 +204,8 @@
     $('#mArtistHero').innerHTML = `<img src="${C.esc(art || '/munkify.png')}" alt="" /><h2>${C.esc(name)}</h2><span>Artist</span>`;
     setTab('artist');
     try {
-      const res = await fetch(`${C.SEARCH_EP}${encodeURIComponent(name)}&entity=song&limit=20`);
+      const exp = state.settings.cleanOnly ? 'No' : 'Yes';
+      const res = await fetch(`${C.SEARCH_EP}${encodeURIComponent(name)}&entity=song&explicit=${exp}&limit=20`);
       const data = await res.json();
       const tracks = (data.results || []).map(C.normalizeTrack).filter(allowTrack);
       renderTrackRows($('#mArtistTracks'), tracks, name);
@@ -211,7 +221,8 @@
     if (!q) return;
     $('#mSearchResultsTitle').textContent = `Results for "${q}"`;
     try {
-      const res = await fetch(`${C.SEARCH_EP}${encodeURIComponent(q)}&entity=song&limit=25`);
+      const exp = state.settings.cleanOnly ? 'No' : 'Yes';
+      const res = await fetch(`${C.SEARCH_EP}${encodeURIComponent(q)}&entity=song&explicit=${exp}&limit=25`);
       const data = await res.json();
       renderTrackRows($('#mSearchResultsList'), (data.results || []).map(C.normalizeTrack), `Search: ${q}`);
       state.recentSearches = [q, ...state.recentSearches.filter((x) => x !== q)].slice(0, 6);
@@ -219,9 +230,9 @@
     } catch {}
   }
 
-  function syncPlayer() {
+  function syncPlayer(snapshot) {
     if (!engine) return;
-    const st = engine.getState();
+    const st = snapshot || engine.getState();
     const t = st.track ? C.normalizeTrack(st.track) : null;
     $('#mMiniPlayer').style.display = t ? 'block' : 'none';
     if (!t) return;
@@ -238,13 +249,15 @@
     const playIcon = st.playing ? 'pause' : 'play';
     $('#mMiniPlayBtn').innerHTML = `<i data-lucide="${playIcon}"></i>`;
     $('#mNpPlayBtn').innerHTML = `<i data-lucide="${playIcon}"></i>`;
-    const pct = st.duration > 0 ? Math.min(100, (st.currentTime / st.duration) * 100) : 0;
+    const cur = Number(st.time) || 0;
+    const dur = Number(st.duration) || 0;
+    const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
     $('#mMiniProgressFill').style.width = `${pct}%`;
     if (!state.scrubbing) {
       $('#mNpScrub').value = Math.round(pct * 10);
       $('#mNpScrub').style.setProperty('--pct', `${pct}%`);
-      $('#mNpCurrentTime').textContent = C.fmtTime(st.currentTime);
-      $('#mNpDuration').textContent = C.fmtTime(st.duration);
+      $('#mNpCurrentTime').textContent = C.fmtTime(cur);
+      $('#mNpDuration').textContent = C.fmtTime(dur);
     }
     if (window.lucide) window.lucide.createIcons();
   }
@@ -258,13 +271,31 @@
 
   async function loadFeeds() {
     try {
-      const res = await fetch(`${C.SEARCH_EP}top+hits&entity=song&limit=24`);
+      const res = await fetch('https://itunes.apple.com/us/rss/topsongs/limit=40/explicit=false/json');
       const data = await res.json();
-      const tracks = (data.results || []).map(C.normalizeTrack).filter(Boolean);
+      const tracks = (data.feed?.entry || [])
+        .map((entry) => {
+          const images = entry['im:image'] || [];
+          const art = (images[2] && images[2].label) || (images[images.length - 1] && images[images.length - 1].label) || '/munkify.png';
+          return C.normalizeTrack({
+            id: entry.id?.attributes?.['im:id'] || '',
+            title: entry['im:name']?.label || 'Untitled',
+            artist: entry['im:artist']?.label || 'Unknown Artist',
+            album: entry['im:collection']?.['im:name']?.label || 'Single',
+            artwork: art,
+            trackExplicitness: 'notExplicit'
+          });
+        })
+        .filter(Boolean);
       state.trending = tracks.slice(0, 12);
       state.recommended = tracks.slice(12, 24);
       const seen = new Set();
-      state.artists = tracks.filter((t) => !seen.has(t.artistName) && seen.add(t.artistName)).map((t) => ({ name: t.artistName, artwork: t.artworkUrl100 }));
+      state.artists = tracks
+        .filter((t) => {
+          const base = t.artistName.split(',')[0].split('&')[0].trim();
+          return base && !seen.has(base) && seen.add(base);
+        })
+        .map((t) => ({ name: t.artistName.split(',')[0].split('&')[0].trim(), artwork: t.artworkUrl100 }));
       S.renderBrowseGrid(state.trending, (cat) => {
         $('#mSearchInput').value = cat.query;
         runSearch(cat.query);
@@ -355,19 +386,28 @@
     $('#mNpPlayBtn').onclick = () => engine && engine.toggle();
     $('#mNpNextBtn').onclick = () => engine && engine.next();
     $('#mNpPrevBtn').onclick = () => engine && engine.prev();
+    $('#mNpShuffleBtn').onclick = () => {
+      state.shuffle = !state.shuffle;
+      $('#mNpShuffleBtn').classList.toggle('is-active', state.shuffle);
+    };
+    $('#mNpRepeatBtn').onclick = () => {
+      state.settings.autoLoop = !state.settings.autoLoop;
+      saveState();
+      applyTheme();
+    };
     $('#mMiniLikeBtn').onclick = () => engine && toggleLike(C.normalizeTrack(engine.getState().track));
     $('#mNpLikeBtn').onclick = () => engine && toggleLike(C.normalizeTrack(engine.getState().track));
     $('#mNpMoreBtn').onclick = () => engine && actions.openTrackMenu(C.normalizeTrack(engine.getState().track));
     $('#mNpAddPlBtn').onclick = () => engine && actions.openAddToPlaylist(C.normalizeTrack(engine.getState().track));
     $('#mNpQueueBtn').onclick = () => actions.openQueueSheet();
     $('#mSettingCleanOnly').onchange = (e) => { state.settings.cleanOnly = e.target.checked; saveState(); applyTheme(); renderHome(); };
-    $('#mSettingAutoLoop').onchange = (e) => { state.settings.autoLoop = e.target.checked; saveState(); };
+    $('#mSettingAutoLoop').onchange = (e) => { state.settings.autoLoop = e.target.checked; saveState(); applyTheme(); };
     $('#mSettingDarkMode').onchange = (e) => { state.settings.darkMode = e.target.checked; saveState(); applyTheme(); };
     $('#mSettingStageTheme').onchange = (e) => { state.settings.stageTheme = e.target.value; saveState(); applyTheme(); };
     $('#mSettingVolume').oninput = (e) => {
       state.settings.defaultVolume = Number(e.target.value);
       $('#mSettingVolLabel').textContent = `${e.target.value}%`;
-      if (engine) engine.setVolume(Number(e.target.value) / 100);
+      if (engine) engine.setVolume(Number(e.target.value) / 100, true);
       saveState();
     };
     $('#mSwitchDesktopBtn').onclick = () => {
@@ -411,7 +451,12 @@
       $('#mInstallBanner').style.display = 'none';
     };
 
-    if (engine && engine.on) engine.on('change', syncPlayer);
+    if (engine && engine.on) {
+      engine.on((type, snapshot) => {
+        syncPlayer(snapshot);
+        if (type === 'playing' && state.tab === 'home') renderHome();
+      });
+    }
     applyTheme();
     syncPlayer();
     loadFeeds();
