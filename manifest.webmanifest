@@ -1,0 +1,23 @@
+{
+  "name": "Munkify",
+  "short_name": "Munkify",
+  "description": "Clean music streaming with YouTube playback, playlists, library, and cloud sync.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141517",
+  "theme_color": "#141517",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,9 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Munkify</title>
-    <link rel="icon" type="image/png" href="/munkify.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#141517" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Munkify" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,8 +22,10 @@
     <link rel="stylesheet" href="/styles.css" />
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body class="font-sans antialiased bg-white text-[#141414] selection:bg-neutral-900 selection:text-white">
+  <body class="dark-mode font-sans antialiased">
     <div class="app-shell">
       <!-- Left Sidebar -->
       <aside class="sidebar" id="sidebar">
@@ -50,25 +58,25 @@
               </div>
             </div>
 
-            <!-- Search Input + White Square Button -->
+            <!-- Search Input + Square Button -->
             <div class="search-wrapper">
               <div class="search-box">
                 <input
                   type="text"
                   id="searchInput"
                   class="search-input"
-                  placeholder=""
+                  placeholder="Search songs or artists..."
                   aria-label="Search clean music or artists"
                   autocomplete="off"
                 />
-                <button type="button" class="search-square-btn" id="searchClearBtn" title="Search">
+                <button type="button" class="search-square-btn" id="searchClearBtn" title="Search" aria-label="Search">
                   <i data-lucide="search" id="searchIcon"></i>
                 </button>
               </div>
               <div class="search-dropdown" id="searchResults"></div>
             </div>
 
-            <!-- Navigation Stack: Clicked/Active tab expands largest & turns solid black -->
+            <!-- Navigation Stack: Clicked/Active tab expands largest & turns solid inverted -->
             <nav class="nav-menu" aria-label="Primary Navigation">
               <button type="button" class="nav-btn active" data-view="catalog" id="navCatalog">
                 <i data-lucide="layout-grid"></i>
@@ -91,7 +99,7 @@
 
           <div class="sidebar-divider"></div>
 
-          <!-- Recently Played Section + Bottom-Right Collapse Button -->
+          <!-- Recently Played Section -->
           <div class="sidebar-middle">
             <div class="recent-header">
               <h4>Recently Played</h4>
@@ -102,12 +110,12 @@
           </div>
         </div>
 
-        <!-- Local Profile -->
+        <!-- Account / Supabase Sync -->
         <div class="sidebar-bottom-box">
           <div id="authSignedOut" class="w-full flex justify-center">
             <button type="button" class="profile-setup-btn" id="profileSetupBtn">
               <i data-lucide="user-round-plus"></i>
-              <span>Create profile</span>
+              <span>Sign in / Sync</span>
             </button>
           </div>
 
@@ -117,7 +125,7 @@
               <div id="userNameDisplay" class="user-name">User</div>
               <div id="userEmailDisplay" class="user-email">user@gmail.com</div>
             </div>
-            <button type="button" id="signOutBtn" class="sign-out-btn" title="Sign Out">
+            <button type="button" id="signOutBtn" class="sign-out-btn" title="Sign Out" aria-label="Sign Out">
               <i data-lucide="log-out"></i>
             </button>
           </div>
@@ -133,9 +141,39 @@
         ></div>
       </aside>
 
-      <!-- Right Stage: Dark Canvas + Bottom White Player Dock (0 bottom radius) -->
+      <!-- Right Stage: Main Canvas + Redesigned Player Dock -->
       <div class="right-stage">
+        <!-- Mobile Top Bar (Spotify Mobile style, visible only on mobile viewports) -->
+        <header class="mobile-topbar" id="mobileTopbar">
+          <button type="button" class="mobile-avatar-btn" id="mobileProfileBtn" title="Account" aria-label="Account">
+            <i data-lucide="user"></i>
+          </button>
+          <div class="mobile-brand" id="mobileBrandHome">
+            <img src="/munkify.png" alt="Munkify" />
+          </div>
+          <button type="button" class="sliders-btn" id="mobileSettingsBtn" title="Settings" aria-label="Settings">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+        </header>
+
         <main class="main-canvas" id="mainCanvas">
+          <!-- Install-as-App Prompt Banner -->
+          <div class="install-banner" id="installBanner" style="display: none;" role="region" aria-label="Install Munkify">
+            <div class="install-banner-left">
+              <img src="/apple-touch-icon.png" alt="Munkify app icon" class="install-banner-icon" />
+              <div>
+                <div class="install-banner-title">Install Munkify</div>
+                <div class="install-banner-desc" id="installBannerDesc">Add Munkify to your device for quick full-screen playback.</div>
+              </div>
+            </div>
+            <div class="install-banner-actions">
+              <button type="button" class="primary-pill-btn" id="installPromptActionBtn">Install</button>
+              <button type="button" class="row-icon-btn" id="installPromptDismissBtn" title="Dismiss" aria-label="Dismiss install prompt">
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+          </div>
+
           <!-- Catalog View -->
           <div id="view-catalog" class="view-section active">
             <section class="shelf-section">
@@ -183,12 +221,27 @@
             </section>
           </div>
 
-          <!-- Search Results View -->
+          <!-- Search Results View (also acts as Spotify Mobile Search tab) -->
           <div id="view-search" class="view-section" style="display: none;">
             <header class="welcome-header flex-between">
-              <h1 id="searchPageHeading">Search Results</h1>
+              <h1 id="searchPageHeading">Search</h1>
               <span class="clean-badge">Non-Explicit Filter Active</span>
             </header>
+            <div class="mobile-search-bar">
+              <div class="search-box">
+                <input
+                  type="text"
+                  id="mobileSearchInput"
+                  class="search-input"
+                  placeholder="What do you want to listen to?"
+                  aria-label="Search songs or artists on mobile"
+                  autocomplete="off"
+                />
+                <button type="button" class="search-square-btn" id="mobileSearchBtn" title="Search" aria-label="Search">
+                  <i data-lucide="search"></i>
+                </button>
+              </div>
+            </div>
             <div class="track-table" id="searchFullList"></div>
           </div>
 
@@ -196,10 +249,15 @@
           <div id="view-playlists" class="view-section" style="display: none;">
             <header class="welcome-header flex-between">
               <h1>Playlists</h1>
-              <button type="button" class="primary-pill-btn" id="createPlaylistBtn">
-                <i data-lucide="plus"></i>
-                <span>New Playlist</span>
-              </button>
+              <div class="header-action-group">
+                <button type="button" class="secondary-outline-btn" id="importSpotifyBtn">
+                  Import Spotify
+                </button>
+                <button type="button" class="primary-pill-btn" id="createPlaylistBtn">
+                  <i data-lucide="plus"></i>
+                  <span>New Playlist</span>
+                </button>
+              </div>
             </header>
             <div class="cards-grid" id="playlistsGrid" data-drag-source="playlists"></div>
             <div id="playlistDetailContainer" class="mt-6"></div>
@@ -207,8 +265,17 @@
 
           <!-- Library View -->
           <div id="view-library" class="view-section" style="display: none;">
-            <header class="welcome-header">
+            <header class="welcome-header flex-between">
               <h1>Your Library</h1>
+              <div class="header-action-group">
+                <button type="button" class="secondary-outline-btn" id="libraryImportSpotifyBtn">
+                  Import Spotify
+                </button>
+                <button type="button" class="primary-pill-btn" id="libraryCreatePlaylistBtn">
+                  <i data-lucide="plus"></i>
+                  <span>New Playlist</span>
+                </button>
+              </div>
             </header>
             <div class="cards-grid" id="libraryList" data-drag-source="playlists"></div>
             <div id="libraryPlaylistDetail" class="mt-6"></div>
@@ -216,8 +283,12 @@
 
           <!-- Liked View -->
           <div id="view-liked" class="view-section" style="display: none;">
-            <header class="welcome-header">
+            <header class="welcome-header flex-between">
               <h1>Liked Songs</h1>
+              <button type="button" class="primary-pill-btn" id="playAllLikedBtn">
+                <i data-lucide="play"></i>
+                <span>Play All</span>
+              </button>
             </header>
             <div class="track-table" id="likedList" data-drag-source="liked"></div>
           </div>
@@ -240,14 +311,24 @@
                     <div class="setting-title">Strict Non-Explicit Filter</div>
                     <div class="setting-desc">Automatically blocks explicit songs across search, artists, and shelves.</div>
                   </div>
-                  <input type="checkbox" id="settingCleanOnly" class="setting-toggle" checked disabled />
+                  <label class="design-checkbox is-locked" aria-label="Strict Non-Explicit Filter">
+                    <input type="checkbox" id="settingCleanOnly" checked disabled />
+                    <span class="design-checkbox-box">
+                      <i data-lucide="check"></i>
+                    </span>
+                  </label>
                 </div>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Repeat Current Track by Default</div>
                     <div class="setting-desc">Automatically loop songs when they finish playing.</div>
                   </div>
-                  <input type="checkbox" id="settingAutoLoop" class="setting-toggle" />
+                  <label class="design-checkbox" aria-label="Repeat Current Track by Default">
+                    <input type="checkbox" id="settingAutoLoop" />
+                    <span class="design-checkbox-box">
+                      <i data-lucide="check"></i>
+                    </span>
+                  </label>
                 </div>
                 <div class="setting-row">
                   <div class="setting-copy">
@@ -255,8 +336,8 @@
                     <div class="setting-desc">Set starting playback volume percentage.</div>
                   </div>
                   <div class="setting-volume-wrap">
-                    <input type="range" id="settingDefaultVolume" min="0" max="100" value="85" />
-                    <span id="settingVolumeValue">85%</span>
+                    <input type="range" id="settingDefaultVolume" class="design-slider" min="0" max="100" value="85" />
+                    <span id="settingVolumeValue" class="setting-slider-badge">85%</span>
                   </div>
                 </div>
               </div>
@@ -266,22 +347,25 @@
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Dark mode</div>
-                    <div class="setting-desc">Invert the app's light and dark surfaces.</div>
+                    <div class="setting-desc">Switch between dark and light surfaces across the app.</div>
                   </div>
-                  <label class="setting-switch" aria-label="Dark mode">
-                    <input type="checkbox" id="settingDarkMode" />
-                    <span></span>
+                  <label class="design-switch" aria-label="Dark mode">
+                    <input type="checkbox" id="settingDarkMode" checked />
+                    <span class="design-switch-track">
+                      <span class="design-switch-thumb"></span>
+                    </span>
                   </label>
                 </div>
                 <div class="setting-row">
                   <div class="setting-copy">
-                    <div class="setting-title">Catalog Stage Theme</div>
-                    <div class="setting-desc">Switch the dark stage background tone.</div>
+                    <div class="setting-title">Main Canvas Background</div>
+                    <div class="setting-desc">Pick the background color for the main stage.</div>
                   </div>
                   <select id="settingStageTheme" class="setting-select">
-                    <option value="charcoal">Munkify Charcoal (#262626)</option>
-                    <option value="obsidian">Obsidian (#161616)</option>
-                    <option value="slate">Slate (#272c35)</option>
+                    <option value="charcoal">Munkify Charcoal</option>
+                    <option value="mist">Soft Mist (#e8eae9)</option>
+                    <option value="obsidian">Obsidian</option>
+                    <option value="slate">Slate</option>
                   </select>
                 </div>
                 <div class="setting-row">
@@ -289,12 +373,48 @@
                     <div class="setting-title">Show Album Subtitles on Cards</div>
                     <div class="setting-desc">Display album names beneath track cards.</div>
                   </div>
-                  <input type="checkbox" id="settingShowAlbums" class="setting-toggle" checked />
+                  <label class="design-checkbox" aria-label="Show Album Subtitles on Cards">
+                    <input type="checkbox" id="settingShowAlbums" checked />
+                    <span class="design-checkbox-box">
+                      <i data-lucide="check"></i>
+                    </span>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Install App</div>
+                    <div class="setting-desc">Install Munkify as a standalone desktop or mobile app.</div>
+                  </div>
+                  <button type="button" class="secondary-outline-btn" id="settingsInstallAppBtn">Install App</button>
                 </div>
               </div>
 
               <div class="settings-group">
-                <h3>Data &amp; Storage</h3>
+                <h3>Data, Caches &amp; Cloud Sync</h3>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Supabase Account &amp; Cloud Sync</div>
+                    <div class="setting-desc" id="supabaseStatusDesc">Connect your Supabase project to sync accounts, library, liked songs, and playlists.</div>
+                  </div>
+                  <button type="button" class="secondary-outline-btn" id="settingsSupabaseBtn">Manage Account</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Export All Saved Caches</div>
+                    <div class="setting-desc">Download playlists, liked songs, settings, recent tracks, and YouTube cache as JSON.</div>
+                  </div>
+                  <button type="button" class="secondary-outline-btn" id="settingsExportCacheBtn">Export JSON</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy">
+                    <div class="setting-title">Upload Saved Cache Backup</div>
+                    <div class="setting-desc">Restore previously exported Munkify data and caches from a JSON file.</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="file" id="settingsImportCacheInput" accept="application/json,.json" style="display: none;" />
+                    <button type="button" class="secondary-outline-btn" id="settingsImportCacheBtn">Upload JSON</button>
+                  </div>
+                </div>
                 <div class="setting-row">
                   <div class="setting-copy">
                     <div class="setting-title">Clear Recently Played</div>
@@ -314,80 +434,160 @@
           </div>
         </main>
 
-        <!-- White Bottom Player Dock (0 bottom border radius) -->
-        <footer class="bottom-player">
-          <!-- Left: Framed Album Art + Song - Artist / Album -->
-          <div class="player-left">
-            <button type="button" class="player-art" id="openNowPlayingBtn" title="Open now playing" aria-label="Open now playing">
-              <i data-lucide="music" id="musicIcon"></i>
-              <img src="" alt="Cover" id="albumCover" style="display: none;" />
-            </button>
-            <div class="player-meta">
-              <div class="player-title-row">
-                <span class="player-title" id="trackTitle">Not Playing</span>
-                <span class="player-dash"> - </span>
-                <span class="player-artist cursor-pointer hover:underline" id="artistName">Select a song</span>
-              </div>
-              <div class="player-album" id="albumName">Munkify</div>
-            </div>
+        <!-- Redesigned Sidebar-Styled Bottom Player Dock -->
+        <footer class="bottom-player" id="bottomPlayer">
+          <div class="mini-progress-track" aria-hidden="true">
+            <div class="mini-progress-fill" id="miniProgress"></div>
           </div>
 
-          <!-- Center: Transport + Scrub Bar + Time -->
+          <div class="player-left">
+            <button type="button" class="player-art" id="openNowPlayingBtn" title="Open full screen player" aria-label="Open full screen player">
+              <i data-lucide="music" id="musicIcon"></i>
+              <img src="" alt="Cover" id="albumCover" style="display: none;" />
+              <span class="player-art-expand" aria-hidden="true"><i data-lucide="maximize-2"></i></span>
+            </button>
+            <div class="player-meta" id="playerMetaTap">
+              <div class="player-title-row">
+                <span class="player-title" id="trackTitle">Not Playing</span>
+              </div>
+              <div class="player-sub-row">
+                <span class="player-artist cursor-pointer hover:underline" id="artistName">Select a song</span>
+                <span class="player-dot" aria-hidden="true">&middot;</span>
+                <span class="player-album" id="albumName">Munkify</span>
+              </div>
+            </div>
+            <button type="button" class="player-action-btn player-like-btn" id="playerLikeBtn" title="Save to Liked" aria-label="Save to Liked">
+              <i data-lucide="heart"></i>
+            </button>
+          </div>
+
           <div class="player-center">
             <div class="transport-row">
-              <button type="button" class="transport-btn" id="prevBtn" title="Previous Track">
+              <button type="button" class="transport-btn" id="loopToggle" title="Toggle Repeat" aria-label="Toggle Repeat">
+                <i data-lucide="repeat-2"></i>
+              </button>
+              <button type="button" class="transport-btn" id="prevBtn" title="Previous Track" aria-label="Previous Track">
                 <i data-lucide="skip-back"></i>
               </button>
-              <button type="button" class="play-circle-btn" id="playPauseBtn" title="Play / Pause">
+              <button type="button" class="play-circle-btn" id="playPauseBtn" title="Play / Pause" aria-label="Play / Pause">
                 <i data-lucide="play"></i>
               </button>
-              <button type="button" class="transport-btn" id="nextBtn" title="Next Track">
+              <button type="button" class="transport-btn" id="nextBtn" title="Next Track" aria-label="Next Track">
                 <i data-lucide="skip-forward"></i>
+              </button>
+              <button type="button" class="transport-btn" id="playerAddPlaylistBtn" title="Add to Playlist" aria-label="Add to Playlist">
+                <i data-lucide="list-plus"></i>
               </button>
             </div>
             <div class="progress-row">
+              <span class="time-label time-start" id="currentTime">0:00</span>
               <div class="seekbar" id="seekbar">
                 <div class="seekbar-fill" id="progress"></div>
               </div>
-              <span class="time-label" id="currentTime">0:00</span>
+              <span class="time-label" id="totalTime">0:00</span>
             </div>
           </div>
 
-          <!-- Right: Volume Row + Loop & Library Square Buttons -->
           <div class="player-right">
             <div class="volume-control">
-              <button type="button" class="volume-icon-btn" id="volumeBtn" title="Mute / Unmute">
+              <button type="button" class="volume-icon-btn" id="volumeBtn" title="Mute / Unmute" aria-label="Mute / Unmute">
                 <i data-lucide="volume-2"></i>
               </button>
-              <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="85" />
+              <input type="range" id="volumeSlider" class="design-slider volume-slider" min="0" max="100" value="85" aria-label="Volume" />
             </div>
             <div class="utility-icons">
-              <button type="button" class="player-action-btn" id="loopToggle" title="Toggle Repeat">
-                <i data-lucide="repeat-2"></i>
-              </button>
-              <button type="button" class="player-action-btn" id="queueBtn" title="View queue" aria-label="View queue">
+              <button type="button" class="player-action-btn" id="queueBtn" title="Play Queue" aria-label="Play Queue">
                 <i data-lucide="list-music"></i>
+              </button>
+              <button type="button" class="player-action-btn" id="expandPlayerBtn" title="Full Screen Now Playing" aria-label="Full Screen Now Playing">
+                <i data-lucide="maximize-2"></i>
               </button>
             </div>
           </div>
         </footer>
+
+        <!-- Spotify-Style Mobile Bottom Navigation Bar -->
+        <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+          <button type="button" class="mobile-tab-btn active" data-view="catalog">
+            <i data-lucide="home"></i>
+            <span>Home</span>
+          </button>
+          <button type="button" class="mobile-tab-btn" data-view="search">
+            <i data-lucide="search"></i>
+            <span>Search</span>
+          </button>
+          <button type="button" class="mobile-tab-btn" data-view="playlists">
+            <i data-lucide="list-music"></i>
+            <span>Playlists</span>
+          </button>
+          <button type="button" class="mobile-tab-btn" data-view="library">
+            <i data-lucide="library"></i>
+            <span>Library</span>
+          </button>
+          <button type="button" class="mobile-tab-btn" data-view="liked">
+            <i data-lucide="heart"></i>
+            <span>Liked</span>
+          </button>
+        </nav>
       </div>
     </div>
 
-    <!-- Local Profile Modal -->
+    <!-- Hidden YouTube IFrame Player Host -->
+    <div id="ytPlayer" aria-hidden="true"></div>
+
+    <!-- Account & Supabase Sync Modal -->
     <div class="modal-backdrop" id="oauthModal" style="display: none;">
-      <div class="modal-card">
+      <div class="modal-card account-modal-card">
         <div class="modal-top">
-          <h3>Create your profile</h3>
-          <button type="button" class="sliders-btn" id="closeOauthModal"><i data-lucide="x"></i></button>
+          <div>
+            <div class="modal-eyebrow">ACCOUNTS &amp; CLOUD SYNC</div>
+            <h3>Supabase Account</h3>
+          </div>
+          <button type="button" class="sliders-btn" id="closeOauthModal" aria-label="Close"><i data-lucide="x"></i></button>
         </div>
-        <p class="modal-desc">Save a name on this device to personalize your Munkify profile.</p>
+        <p class="modal-desc">Sign in or create an account with Supabase to sync your library, liked songs, playlists, and settings across devices.</p>
+
+        <div class="sb-config-box">
+          <input type="url" id="sbUrlInput" placeholder="Supabase Project URL (https://xxx.supabase.co)" />
+          <input type="text" id="sbAnonKeyInput" placeholder="Supabase Anon Public Key" />
+          <button type="button" class="sb-save-btn" id="sbSaveConfigBtn">Save Supabase Connection</button>
+        </div>
+
         <form id="quickAuthForm" class="quick-auth-form">
-          <input type="text" id="authNameInput" placeholder="Your Name" required />
-          <input type="email" id="authEmailInput" placeholder="Email (optional)" />
-          <button type="submit" class="primary-pill-btn full-width">Save profile</button>
+          <input type="text" id="authNameInput" placeholder="Display Name (for Sign Up)" />
+          <input type="email" id="authEmailInput" placeholder="Email address" required />
+          <input type="password" id="authPasswordInput" placeholder="Password (min 6 chars)" required />
+          <div class="sb-auth-actions">
+            <button type="submit" class="primary-pill-btn full-width" data-auth-mode="signin" id="sbSignInBtn">Sign In</button>
+            <button type="button" class="sb-save-btn full-width" id="sbSignUpBtn">Create Account</button>
+          </div>
         </form>
+        <div class="playlist-picker-status" id="authStatusMsg" role="status" aria-live="polite"></div>
       </div>
+    </div>
+
+    <!-- Spotify Playlist Import Modal -->
+    <div class="modal-backdrop" id="spotifyImportModal" style="display: none;" aria-hidden="true">
+      <section class="modal-card playlist-picker-card" role="dialog" aria-modal="true" aria-labelledby="spotifyImportTitle">
+        <div class="modal-top">
+          <div>
+            <div class="modal-eyebrow">SPOTIFY IMPORT</div>
+            <h3 id="spotifyImportTitle">Import playlist link</h3>
+          </div>
+          <button type="button" class="sliders-btn" id="closeSpotifyImportBtn" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <p class="modal-desc">Paste a public Spotify playlist URL or URI to import its non-explicit tracks into your playlists and library.</p>
+        <form id="spotifyImportForm" class="quick-auth-form">
+          <input
+            type="text"
+            id="spotifyLinkInput"
+            placeholder="https://open.spotify.com/playlist/..."
+            required
+          />
+          <button type="submit" class="primary-pill-btn full-width" id="spotifyImportSubmitBtn">Import Playlist</button>
+        </form>
+        <div class="playlist-picker-status" id="spotifyImportStatus" role="status" aria-live="polite"></div>
+      </section>
     </div>
 
     <div class="modal-backdrop" id="playlistPickerModal" style="display: none;" aria-hidden="true">
@@ -431,42 +631,93 @@
       </section>
     </div>
 
+    <!-- Full-Screen Redesigned Now Playing Panel (Sidebar Design System) -->
     <div class="now-playing-backdrop" id="nowPlayingView" style="display: none;" aria-hidden="true">
       <section class="now-playing-panel" role="dialog" aria-modal="true" aria-label="Now playing">
-        <button type="button" class="now-playing-close" id="closeNowPlayingBtn" title="Close now playing" aria-label="Close now playing">
-          <i data-lucide="chevron-down"></i>
-        </button>
-        <div class="now-playing-art-wrap"><img id="expandedAlbumCover" src="/munkify.png" alt="Album cover" /></div>
-        <div class="now-playing-info">
-          <div class="now-playing-kicker">NOW PLAYING</div>
-          <h2 id="expandedTrackTitle">Not Playing</h2>
-          <button type="button" class="now-playing-artist" id="expandedArtistName">Select a song</button>
-          <div class="now-playing-album" id="expandedAlbumName">Munkify</div>
+        <header class="np-topbar">
+          <button type="button" class="np-square-btn" id="closeNowPlayingBtn" title="Minimize" aria-label="Close now playing">
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div class="np-topbar-center">
+            <span class="np-kicker">NOW PLAYING</span>
+            <span class="np-source-pill" id="expandedSourceLabel">YouTube Audio</span>
+          </div>
+          <button type="button" class="np-square-btn" id="expandedAddPlaylistBtn" title="Add to playlist" aria-label="Add to playlist">
+            <i data-lucide="list-plus"></i>
+          </button>
+        </header>
+
+        <div class="np-stage-grid">
+          <div class="np-main-card">
+            <div class="now-playing-art-wrap">
+              <img id="expandedAlbumCover" src="/munkify.png" alt="Album cover" />
+            </div>
+
+            <div class="np-track-row">
+              <div class="now-playing-info">
+                <h2 id="expandedTrackTitle">Not Playing</h2>
+                <button type="button" class="now-playing-artist" id="expandedArtistName">Select a song</button>
+                <div class="now-playing-album" id="expandedAlbumName">Munkify</div>
+              </div>
+              <button type="button" class="np-square-btn np-like-btn" id="expandedLikeBtn" title="Save to Liked" aria-label="Save to Liked">
+                <i data-lucide="heart"></i>
+              </button>
+            </div>
+          </div>
+
+          <aside class="np-queue-card">
+            <div class="np-queue-header">
+              <h4>Up Next</h4>
+              <span class="np-queue-count" id="expandedQueueCount">0 tracks</span>
+            </div>
+            <div class="np-queue-divider"></div>
+            <div class="np-queue-list" id="expandedQueueList"></div>
+          </aside>
         </div>
+
         <div class="now-playing-controls">
           <div class="progress-row expanded-progress-row">
-            <span class="time-label" id="expandedCurrentTime">0:00</span>
-            <div class="seekbar" id="expandedSeekbar"><div class="seekbar-fill" id="expandedProgress"></div></div>
+            <span class="time-label time-start" id="expandedCurrentTime">0:00</span>
+            <div class="seekbar" id="expandedSeekbar">
+              <div class="seekbar-fill" id="expandedProgress"></div>
+            </div>
             <span class="time-label" id="expandedDuration">0:00</span>
           </div>
-          <div class="transport-row expanded-transport-row">
-            <button type="button" class="transport-btn" id="expandedPrevBtn" title="Previous track" aria-label="Previous track"><i data-lucide="skip-back"></i></button>
-            <button type="button" class="play-circle-btn" id="expandedPlayPauseBtn" title="Play or pause" aria-label="Play or pause"><i data-lucide="play"></i></button>
-            <button type="button" class="transport-btn" id="expandedNextBtn" title="Next track" aria-label="Next track"><i data-lucide="skip-forward"></i></button>
-          </div>
-          <div class="expanded-utilities">
-            <button type="button" class="player-action-btn" id="expandedLoopToggle" title="Toggle repeat" aria-label="Toggle repeat"><i data-lucide="repeat-2"></i></button>
-            <div class="volume-control">
-              <button type="button" class="volume-icon-btn" id="expandedVolumeBtn" title="Mute or unmute" aria-label="Mute or unmute"><i data-lucide="volume-2"></i></button>
-              <input type="range" id="expandedVolumeSlider" class="volume-slider" min="0" max="100" value="85" aria-label="Volume" />
+
+          <div class="np-controls-bar">
+            <button type="button" class="np-square-btn" id="expandedLoopToggle" title="Toggle repeat" aria-label="Toggle repeat">
+              <i data-lucide="repeat-2"></i>
+            </button>
+
+            <div class="expanded-transport-row">
+              <button type="button" class="np-square-btn np-skip-btn" id="expandedPrevBtn" title="Previous track" aria-label="Previous track">
+                <i data-lucide="skip-back"></i>
+              </button>
+              <button type="button" class="play-circle-btn np-play-btn" id="expandedPlayPauseBtn" title="Play or pause" aria-label="Play or pause">
+                <i data-lucide="play"></i>
+              </button>
+              <button type="button" class="np-square-btn np-skip-btn" id="expandedNextBtn" title="Next track" aria-label="Next track">
+                <i data-lucide="skip-forward"></i>
+              </button>
+            </div>
+
+            <div class="volume-control np-volume-box">
+              <button type="button" class="volume-icon-btn" id="expandedVolumeBtn" title="Mute or unmute" aria-label="Mute or unmute">
+                <i data-lucide="volume-2"></i>
+              </button>
+              <input type="range" id="expandedVolumeSlider" class="design-slider volume-slider" min="0" max="100" value="85" aria-label="Volume" />
             </div>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- Music Engine + Munkify App -->
+    <!-- Custom Sidebar-Styled Right-Click Context Menu -->
+    <div class="context-menu" id="contextMenu" role="menu" aria-hidden="true" style="display: none;"></div>
+
+    <!-- Music Engine + Supabase Sync + Munkify App -->
     <script src="/music-engine.js"></script>
+    <script src="/supabase-sync.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>
